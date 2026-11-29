@@ -64,7 +64,7 @@ struct FolderRowView: View {
         .background {
             // A title that is not watched has no card; a watched one is tinted.
             if row.isWatched {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: Primitives.Radius._16, style: .continuous)
                     .fill(theme.statusWatchedTint)
                     .overlay(
                         RoundedRectangle(cornerRadius: Primitives.Radius._16, style: .continuous)

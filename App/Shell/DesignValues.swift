@@ -5,7 +5,7 @@
 import DesignSystem
 import SwiftUI
 
-/// Values the design uses that no design system token holds. Each one names the Figma
+/// Values the design uses that no design system token holds. Each color names the Figma
 /// variable it is made from.
 enum DesignValues {
     /// The inner border of a watched folder row: `status/watched` at 28% in light, and

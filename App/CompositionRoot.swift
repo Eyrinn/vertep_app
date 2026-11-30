@@ -2,12 +2,15 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Account
 import APIClient
+import AuthenticationServices
 import Core
 import Foundation
 import LocalStore
 import os
 import Search
+import UIKit
 
 /// Builds the app's object graph: it picks the implementation of every contract `Core`
 /// declares and hands the rest of the app those contracts, never the implementations.
@@ -27,18 +30,22 @@ final class CompositionRoot {
     let folder: FolderModel
     /// The state of the search on Home.
     let search: SearchModel
+    /// The account. It shares the App Attest session of the title search, and is always
+    /// signed out when no API is configured.
+    let account: any AccountService
 
     private let logger = Logger(subsystem: "app.vertep.ios", category: "CompositionRoot")
 
     init() {
         searchLanguage = SearchLanguage(appLocalizations: Bundle.main.preferredLocalizations)
-        (titleSearch, titleDetails) = Self.makeTitleServices(
+        let services = Self.makeAPIServices(
             SearchConfiguration(
                 infoDictionary: Bundle.main.infoDictionary,
                 readsPersonalKey: Self.readsPersonalKey
             ),
             logger: logger
         )
+        (titleSearch, titleDetails, account) = (services.titleSearch, services.titleDetails, services.account)
         let url = URL.applicationSupportDirectory.appending(path: "Vertep/Vertep.sqlite")
         do {
             folderStore = try LocalDatabase.open(at: url).folderStore
@@ -78,6 +85,13 @@ final class CompositionRoot {
     private static let readsPersonalKey = false
     #endif
 
+    /// What the app reaches through the API, or in its place.
+    struct APIServices {
+        let titleSearch: any TitleSearch
+        let titleDetails: any TitleDetailsProvider
+        let account: any AccountService
+    }
+
     /// Picks the title search and the title details by one choice: the proxy when a proxy
     /// URL is configured and the device supports App Attest, otherwise TMDB directly when a
     /// debug build has a personal key, otherwise a search and details that report that
@@ -86,24 +100,56 @@ final class CompositionRoot {
         _ configuration: SearchConfiguration,
         logger: Logger
     ) -> (any TitleSearch, any TitleDetailsProvider) {
+        let services = makeAPIServices(configuration, logger: logger)
+        return (services.titleSearch, services.titleDetails)
+    }
+
+    /// Picks the title services as `makeTitleServices` does, and the account with them.
+    /// The account needs the API: through the proxy it shares the one App Attest session
+    /// of the installation, and otherwise it is always signed out.
+    static func makeAPIServices(_ configuration: SearchConfiguration, logger: Logger) -> APIServices {
         let attestation = DeviceAppAttestation()
         switch configuration.choice(appAttestSupported: attestation.isSupported) {
         case .proxy(let baseURL):
-            logger.info("Title search and details go through the proxy.")
+            logger.info("Title search, title details and the account go through the proxy.")
             // The one App Attest session of the installation. Every API request shares it.
             let session = APISession(
                 baseURL: baseURL,
                 attestation: attestation,
                 keyStore: KeychainKeyIDStore(service: "app.vertep.ios.app-attest")
             )
-            return (ProxyTitleSearch(session: session), ProxyTitleDetails(session: session))
+            return APIServices(
+                titleSearch: ProxyTitleSearch(session: session),
+                titleDetails: ProxyTitleDetails(session: session),
+                account: AccountClient(
+                    session: session,
+                    keychainService: "app.vertep.ios.account",
+                    presentationAnchor: { presentationAnchor() }
+                )
+            )
         case .direct(let apiKey):
-            logger.info("Title search and details go to TMDB directly.")
-            return (DirectTMDBTitleSearch(apiKey: apiKey), DirectTMDBTitleDetails(apiKey: apiKey))
+            logger.info("Title search and details go to TMDB directly. The account is not available.")
+            return APIServices(
+                titleSearch: DirectTMDBTitleSearch(apiKey: apiKey),
+                titleDetails: DirectTMDBTitleDetails(apiKey: apiKey),
+                account: SignedOutAccountService()
+            )
         case .notConfigured:
-            logger.info("Title search and details are not configured.")
-            return (NotConfiguredTitleSearch(), NotConfiguredTitleDetailsProvider())
+            logger.info("Title search, title details and the account are not configured.")
+            return APIServices(
+                titleSearch: NotConfiguredTitleSearch(),
+                titleDetails: NotConfiguredTitleDetailsProvider(),
+                account: SignedOutAccountService()
+            )
         }
+    }
+
+    /// The window the passkey and Apple sheets show over: the key window of the app.
+    private static func presentationAnchor() -> ASPresentationAnchor {
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow) ?? windows.first ?? ASPresentationAnchor()
     }
 
     /// Runs once at every launch. The first launch creates the personal folder; every

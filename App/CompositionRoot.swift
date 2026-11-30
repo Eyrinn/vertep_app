@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import APIClient
 import Core
 import Foundation
 import LocalStore
@@ -89,7 +90,8 @@ final class CompositionRoot {
         switch configuration.choice(appAttestSupported: attestation.isSupported) {
         case .proxy(let baseURL):
             logger.info("Title search and details go through the proxy.")
-            let session = ProxySession(
+            // The one App Attest session of the installation. Every API request shares it.
+            let session = APISession(
                 baseURL: baseURL,
                 attestation: attestation,
                 keyStore: KeychainKeyIDStore(service: "app.vertep.ios.app-attest")

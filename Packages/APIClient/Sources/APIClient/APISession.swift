@@ -57,7 +57,7 @@ public actor APISession {
         baseURL: URL,
         attestation: any AppAttestation,
         keyStore: any KeyIDStore,
-        transport: any HTTPTransport = URLSession.shared
+        transport: any HTTPTransport = HardenedTransport()
     ) {
         self.baseURL = baseURL
         self.attestation = attestation
@@ -236,7 +236,8 @@ public actor APISession {
     }
 
     /// Sends a request. A response that is not a success is read as an error code of the
-    /// contract. A request that gets no response is reported as `unavailable`.
+    /// contract. A request the transport refused is reported as `failed`, and a request that
+    /// gets no response as `unavailable`.
     private func send(_ request: URLRequest) async throws(APIFailure) -> Result<Data, SessionAPI.ErrorCode> {
         var request = request
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -244,6 +245,8 @@ public actor APISession {
         let response: HTTPURLResponse
         do {
             (data, response) = try await transport.send(request)
+        } catch is RefusedRequest {
+            throw .failed
         } catch {
             throw .unavailable
         }

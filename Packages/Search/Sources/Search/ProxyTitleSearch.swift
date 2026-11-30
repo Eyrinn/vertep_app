@@ -22,7 +22,7 @@ public struct ProxyTitleSearch: TitleSearch {
         baseURL: URL,
         attestation: any AppAttestation,
         keyStore: any KeyIDStore,
-        transport: any HTTPTransport = URLSession.shared
+        transport: any HTTPTransport = HardenedTransport()
     ) {
         self.init(session: APISession(baseURL: baseURL, attestation: attestation, keyStore: keyStore, transport: transport))
     }

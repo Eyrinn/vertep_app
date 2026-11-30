@@ -862,7 +862,10 @@ above.
    sends the request again, once.
 4. If the service answers `access_token_expired`, the client refreshes the session and sends
    the request again, once.
-5. If a refresh answers `refresh_token_invalid` or `account_blocked`, the client deletes its
+5. If the service answers `account_blocked`, the client deletes its tokens and tells the
+   person that the account is blocked. The person is signed out. The client does not send
+   the request again.
+6. If a refresh answers `refresh_token_invalid` or `account_blocked`, the client deletes its
    tokens, and the person is signed out.
 
 The client sends one refresh at a time. A request that needs a refresh while another refresh

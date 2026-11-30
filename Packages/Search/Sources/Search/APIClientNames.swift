@@ -2,10 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// The App Attest session, the key id store, the App Attest client of a device and the HTTP
-// transport moved from this package to APIClient. A file that imports Search still finds
-// them under the names it used before, so the code and the tests that use them compile
-// unchanged.
+// Search re-exports APIClient and names `APISession` `ProxySession`. A file that imports
+// only Search can reach the App Attest session, the key id store, the App Attest client of
+// a device and the HTTP transport.
 @_exported import APIClient
 import Core
 

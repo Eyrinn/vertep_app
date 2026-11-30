@@ -29,6 +29,8 @@ public actor AccountClient: AccountService, AuthorizedRequests {
     private var access: (token: String, expiresAt: Date)?
     /// The refresh being sent, which every request that needs one waits for.
     private var refreshing: Task<RefreshResult, Never>?
+    /// True while a sign-out waits for the server. No refresh starts then.
+    private var signingOut = false
     private var current: AccountState
     private var observers: [UUID: AsyncStream<AccountState>.Continuation] = [:]
 
@@ -254,11 +256,16 @@ public actor AccountClient: AccountService, AuthorizedRequests {
 
     public func signOut() async {
         // A refresh in flight replaces the refresh token. Sign-out sends the newest one.
-        if let refreshing { _ = await refreshing.value }
+        while let refreshing { _ = await refreshing.value }
         guard let stored else {
             signOutLocally(blocked: false)
             return
         }
+        // From here on no refresh starts. A refresh that started while the sign-out waits
+        // for the server would send the refresh token a second time, and its answer could
+        // arrive after the sign-out and store a new refresh token on the device.
+        signingOut = true
+        defer { signingOut = false }
         // The session retries once after `session_expired`. Whatever the last answer is,
         // the tokens on the device are deleted.
         let body = AccountAPI.RefreshToken(refreshToken: stored.refreshToken)
@@ -450,9 +457,11 @@ public actor AccountClient: AccountService, AuthorizedRequests {
         }
     }
 
-    /// Sends one refresh, or waits for the one being sent.
+    /// Sends one refresh, or waits for the one being sent. During a sign-out, sends none,
+    /// and the request that needed it is reported as signed out.
     private func refresh() async -> RefreshResult {
         if let refreshing { return await refreshing.value }
+        if signingOut { return .signedOut }
         let task = Task { await self.sendRefresh() }
         refreshing = task
         return await task.value

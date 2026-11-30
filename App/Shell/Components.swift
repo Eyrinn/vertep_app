@@ -99,3 +99,47 @@ struct AccentButton: View {
         .buttonStyle(.plain)
     }
 }
+
+/// The design's empty-state card: an icon, a title, a hint and, where the state leads
+/// somewhere, a compact accent button.
+struct EmptyStateCard: View {
+    /// A template image, drawn at 36 points.
+    let icon: Image
+    let title: Text
+    let hint: Text
+    var actionTitle: Text?
+    var action: (() -> Void)?
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let theme = ThemeTokens.forScheme(scheme)
+        VStack(spacing: Primitives.Space._4) {
+            icon
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 36, height: 36)
+                .foregroundStyle(DesignValues.emptyFolderIcon(scheme))
+                .padding(.bottom, Primitives.Space._8)
+                .accessibilityHidden(true)
+            title
+                .font(.system(size: 20, weight: .semibold, design: .serif))
+                .foregroundStyle(theme.textOnBrand)
+                .accessibilityAddTraits(.isHeader)
+            // The design sets the hint on a 19.6 pt line.
+            hint
+                .font(.system(size: 14))
+                .padding(.vertical, 1)
+                .foregroundStyle(Primitives.Color.curtain200)
+            if let actionTitle, let action {
+                AccentButton(title: actionTitle, trailingArrow: true, size: .compact, action: action)
+                    .padding(.top, Primitives.Space._12)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.vertical, Primitives.Space._20)
+        .padding(.horizontal, Primitives.Space._16)
+        .frame(maxWidth: .infinity, minHeight: 232)
+        .background(theme.bgBrand, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}

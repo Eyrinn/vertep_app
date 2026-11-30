@@ -112,37 +112,15 @@ private struct FolderTab: View {
 /// The design's empty folder card: a hint and a button that leads to search on Home.
 private struct EmptyFolderCard: View {
     let goHome: () -> Void
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let theme = ThemeTokens.forScheme(scheme)
-        VStack(spacing: Primitives.Space._4) {
-            DesignIcon(name: "IconFolder36", size: 36)
-                .foregroundStyle(DesignValues.emptyFolderIcon(scheme))
-                .padding(.bottom, Primitives.Space._8)
-                .accessibilityHidden(true)
-            Text("The folder is empty", comment: "Title of the empty folder card.")
-                .font(.system(size: 20, weight: .semibold, design: .serif))
-                .foregroundStyle(theme.textOnBrand)
-                .accessibilityAddTraits(.isHeader)
-            // The design sets the hint on a 19.6 pt line.
-            Text("Add your first film", comment: "Hint on the empty folder card.")
-                .font(.system(size: 14))
-                .padding(.vertical, 1)
-                .foregroundStyle(Primitives.Color.curtain200)
-            AccentButton(
-                title: Text("To search", comment: "Button on the empty folder card. It goes to Home, where search starts."),
-                trailingArrow: true,
-                size: .compact,
-                action: goHome
-            )
-            .padding(.top, Primitives.Space._12)
-        }
-        .multilineTextAlignment(.center)
-        .padding(.vertical, Primitives.Space._20)
-        .padding(.horizontal, Primitives.Space._16)
-        .frame(maxWidth: .infinity, minHeight: 232)
-        .background(theme.bgBrand, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        EmptyStateCard(
+            icon: Image("IconFolder36"),
+            title: Text("The folder is empty", comment: "Title of the empty folder card."),
+            hint: Text("Add your first film", comment: "Hint on the empty folder card."),
+            actionTitle: Text("To search", comment: "Button on the empty folder card. It goes to Home, where search starts."),
+            action: goHome
+        )
     }
 }
 

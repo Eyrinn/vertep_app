@@ -43,7 +43,7 @@ struct FolderRow: Identifiable, Hashable {
 
     /// The poster on TMDB's image service, at the size a row shows it.
     var posterURL: URL? {
-        metadata?.posterPath.flatMap { URL(string: "https://image.tmdb.org/t/p/w185\($0)") }
+        TMDBImage.posterURL(path: metadata?.posterPath)
     }
 }
 

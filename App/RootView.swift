@@ -26,6 +26,7 @@ enum Page: Int, CaseIterable, Identifiable {
 /// the page indicator above it and the settings gear on Home.
 struct RootView: View {
     let folder: FolderModel
+    let search: SearchModel
     @State private var page: Page = RootView.launchPage
     @State private var showsSettings = RootView.launchShowsSettings
     @Environment(\.colorScheme) private var scheme
@@ -35,7 +36,7 @@ struct RootView: View {
         TabView(selection: $page) {
             FolderView(model: folder, goHome: { withAnimation { page = .home } })
                 .tag(Page.folder)
-            HomeView()
+            HomeView(model: search)
                 .tag(Page.home)
             RandomView(goHome: { withAnimation { page = .home } })
                 .tag(Page.random)
@@ -53,10 +54,15 @@ struct RootView: View {
         .sheet(isPresented: $showsSettings) {
             SettingsSheet()
         }
-        // The folder screen appears whenever it becomes the shown page.
+        // The folder screen appears whenever it becomes the shown page. Home reads the
+        // folder again too, since the folder screen may have removed a title a result
+        // shows as added.
         .onChange(of: page, initial: true) {
-            guard page == .folder else { return }
-            Task { await folder.screenAppeared() }
+            switch page {
+            case .folder: Task { await folder.screenAppeared() }
+            case .home: Task { await search.screenAppeared() }
+            case .random: break
+            }
         }
     }
 }
@@ -109,5 +115,5 @@ private struct TopBar: View {
 }
 
 #Preview {
-    RootView(folder: .preview())
+    RootView(folder: .preview(), search: .preview())
 }

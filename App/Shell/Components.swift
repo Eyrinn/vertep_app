@@ -99,3 +99,93 @@ struct AccentButton: View {
         .buttonStyle(.plain)
     }
 }
+
+/// The design's empty-state card. The folder kind is the brand card with an icon, a
+/// serif title, a hint and, where the state leads somewhere, a compact accent button; the
+/// offline kind is the plain card of a search state, with a smaller icon and title and no
+/// button.
+struct EmptyStateCard: View {
+    /// The design's kinds of the card.
+    enum Kind {
+        /// The brand card, as on the empty folder.
+        case folder
+        /// The plain card of a search state on Home, as when search is unavailable.
+        case offline
+    }
+
+    /// A template image, drawn at 36 points on the folder kind and at 28 on the offline
+    /// kind.
+    let icon: Image
+    let title: Text
+    let hint: Text
+    /// The button of the folder kind. The offline kind has none.
+    var actionTitle: Text?
+    var action: (() -> Void)?
+    var kind: Kind = .folder
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        switch kind {
+        case .folder: folderCard
+        case .offline: offlineCard
+        }
+    }
+
+    private var folderCard: some View {
+        let theme = ThemeTokens.forScheme(scheme)
+        return VStack(spacing: Primitives.Space._4) {
+            icon
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 36, height: 36)
+                .foregroundStyle(DesignValues.emptyFolderIcon(scheme))
+                .padding(.bottom, Primitives.Space._8)
+                .accessibilityHidden(true)
+            title
+                .font(.system(size: 20, weight: .semibold, design: .serif))
+                .foregroundStyle(theme.textOnBrand)
+                .accessibilityAddTraits(.isHeader)
+            // The design sets the hint on a 19.6 pt line.
+            hint
+                .font(.system(size: 14))
+                .padding(.vertical, 1)
+                .foregroundStyle(Primitives.Color.curtain200)
+            if let actionTitle, let action {
+                AccentButton(title: actionTitle, trailingArrow: true, size: .compact, action: action)
+                    .padding(.top, Primitives.Space._12)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.vertical, Primitives.Space._20)
+        .padding(.horizontal, Primitives.Space._16)
+        .frame(maxWidth: .infinity, minHeight: 232)
+        .background(theme.bgBrand, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var offlineCard: some View {
+        let theme = ThemeTokens.forScheme(scheme)
+        return VStack(spacing: Primitives.Space._16) {
+            icon
+                .renderingMode(.template)
+                .resizable()
+                .frame(width: 28, height: 28)
+                .foregroundStyle(theme.textSecondary)
+                .accessibilityHidden(true)
+            VStack(spacing: Primitives.Space._8) {
+                title
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(theme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                hint
+                    .font(.system(size: 13))
+                    .foregroundStyle(theme.textSecondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.vertical, Primitives.Space._16)
+        .padding(.horizontal, DesignValues.stateCardHorizontalPadding(scheme))
+        .frame(maxWidth: .infinity)
+        .background(theme.bgElevated, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}

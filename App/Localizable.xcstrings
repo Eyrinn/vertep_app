@@ -160,6 +160,23 @@
         }
       }
     },
+    "Add “%@” to the folder" : {
+      "comment" : "VoiceOver label of the plus button on a search result row. The argument is the title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add “%@” to the folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати «%@» до теки"
+          }
+        }
+      }
+    },
     "App" : {
       "comment" : "Header of the settings section about the app itself.",
       "localizations" : {
@@ -173,6 +190,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Застосунок"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "comment" : "Button in the search field on Home that clears the query.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити"
           }
         }
       }
@@ -241,6 +275,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Усе в «%@» вже переглянуто"
+          }
+        }
+      }
+    },
+    "Film" : {
+      "comment" : "Type of a movie in a search result row on Home.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фільм"
           }
         }
       }
@@ -364,6 +415,23 @@
         }
       }
     },
+    "Nothing found" : {
+      "comment" : "Title of the card on Home when a title search finds nothing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing found"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не знайдено"
+          }
+        }
+      }
+    },
     "Nothing to randomize" : {
       "comment" : "Title of the random screen when no title can be picked.",
       "localizations" : {
@@ -432,6 +500,91 @@
         }
       }
     },
+    "Search" : {
+      "comment" : "VoiceOver label of the search field on Home.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пошук"
+          }
+        }
+      }
+    },
+    "Search is not configured in this build" : {
+      "comment" : "Shown on Home when a title search runs in a build where search is not configured.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search is not configured in this build"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цій збірці пошук не налаштовано"
+          }
+        }
+      }
+    },
+    "Search is unavailable" : {
+      "comment" : "Title of the card on Home when there is no connection or the search service cannot answer.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search is unavailable"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пошук недоступний"
+          }
+        }
+      }
+    },
+    "Searching…" : {
+      "comment" : "Shown on Home while a title search runs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шукаємо…"
+          }
+        }
+      }
+    },
+    "Series" : {
+      "comment" : "Type of a TV series in a search result row on Home.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серіал"
+          }
+        }
+      }
+    },
     "Settings" : {
       "comment" : "Title of the settings sheet, and the label of the gear that opens it.",
       "localizations" : {
@@ -462,6 +615,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Системна"
+          }
+        }
+      }
+    },
+    "The folder and random pick still work" : {
+      "comment" : "Hint on the card on Home when there is no connection or the search service cannot answer.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder and random pick still work"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тека й рандом працюють"
           }
         }
       }
@@ -500,6 +670,40 @@
         }
       }
     },
+    "Title matches" : {
+      "comment" : "Label above the results of a title search on Home.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title matches"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збіги за назвою"
+          }
+        }
+      }
+    },
+    "Title of a film or series" : {
+      "comment" : "Placeholder of the search field on Home.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title of a film or series"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва фільму або серіалу"
+          }
+        }
+      }
+    },
     "To search" : {
       "comment" : "Button on the empty folder card. It goes to Home, where search starts.",
       "localizations" : {
@@ -513,6 +717,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "До пошуку"
+          }
+        }
+      }
+    },
+    "Try another title" : {
+      "comment" : "Hint on the card on Home when a title search finds nothing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try another title"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спробуй іншу назву"
           }
         }
       }
@@ -581,6 +802,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Що подивимось?"
+          }
+        }
+      }
+    },
+    "“%@” is in the folder" : {
+      "comment" : "VoiceOver label of the check on a search result row. The argument is the title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is in the folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» уже в теці"
           }
         }
       }

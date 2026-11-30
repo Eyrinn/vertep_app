@@ -5,6 +5,14 @@
 import DesignSystem
 import SwiftUI
 
+/// The addresses of TMDB's image service.
+enum TMDBImage {
+    /// The poster at `path` at the width a row shows it, or nil when there is no path.
+    static func posterURL(path: String?) -> URL? {
+        path.flatMap { URL(string: "https://image.tmdb.org/t/p/w185\($0)") }
+    }
+}
+
 /// A title's poster from TMDB's image service, with a plain card in its place while it
 /// loads, when it fails, or when the title has no poster.
 struct Poster: View {
@@ -21,11 +29,8 @@ struct Poster: View {
                     .resizable()
                     .scaledToFill()
             } else {
+                // The design has no icon on the plain card.
                 theme.bgSunken
-                    .overlay {
-                        Image(systemName: "film")
-                            .foregroundStyle(theme.textTertiary)
-                    }
             }
         }
         .frame(width: width, height: width * 3 / 2)

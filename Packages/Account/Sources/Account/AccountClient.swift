@@ -157,32 +157,38 @@ public actor AccountClient: AccountService, AuthorizedRequests {
     }
 
     private func registerPasskey() async throws(AccountError) {
-        let options = try await options(AccountAPI.RegistrationOptions.self, "/v1/account/passkey/registration-options")
-        guard let challenge = Data(base64Encoded: options.challenge),
-              let userID = Data(base64Encoded: options.userId) else { throw .unavailable }
-        let registration: PasskeyRegistration
-        do throws(AuthorizerError) {
-            registration = try await authorizer.registerPasskey(
-                challenge: challenge, relyingParty: options.rpId, userName: options.userName, userID: userID
+        // The contract asks for a new challenge and one more confirmation when the API did
+        // not accept the challenge, for example after a slow confirmation of the new passkey.
+        for attempt in 1...2 {
+            let options = try await options(AccountAPI.RegistrationOptions.self, "/v1/account/passkey/registration-options")
+            guard let challenge = Data(base64Encoded: options.challenge),
+                  let userID = Data(base64Encoded: options.userId) else { throw .unavailable }
+            let registration: PasskeyRegistration
+            do throws(AuthorizerError) {
+                registration = try await authorizer.registerPasskey(
+                    challenge: challenge, relyingParty: options.rpId, userName: options.userName, userID: userID
+                )
+            } catch {
+                throw .passkeyFailed
+            }
+            let body = AccountAPI.Registration(
+                challenge: options.challenge,
+                credentialId: registration.credentialID.base64EncodedString(),
+                clientDataJSON: registration.clientDataJSON.base64EncodedString(),
+                attestationObject: registration.attestationObject.base64EncodedString()
             )
-        } catch {
-            throw .passkeyFailed
+            let response = try await sendWithSession(APIRequest(.post, "/v1/account/passkey/registration", body: AccountAPI.json(body)))
+            if response.isSuccess {
+                try adopt(response, email: nil)
+                return
+            }
+            switch AccountAPI.ErrorCode(response) {
+            case .invalidChallenge where attempt == 1: continue
+            case .credentialRejected, .invalidChallenge, .invalidRequest: throw .passkeyFailed
+            case let code: throw signInFailure(code)
+            }
         }
-        let body = AccountAPI.Registration(
-            challenge: options.challenge,
-            credentialId: registration.credentialID.base64EncodedString(),
-            clientDataJSON: registration.clientDataJSON.base64EncodedString(),
-            attestationObject: registration.attestationObject.base64EncodedString()
-        )
-        let response = try await sendWithSession(APIRequest(.post, "/v1/account/passkey/registration", body: AccountAPI.json(body)))
-        if response.isSuccess {
-            try adopt(response, email: nil)
-            return
-        }
-        switch AccountAPI.ErrorCode(response) {
-        case .credentialRejected, .invalidChallenge, .invalidRequest: throw .passkeyFailed
-        case let code: throw signInFailure(code)
-        }
+        throw .passkeyFailed
     }
 
     public func signInWithApple() async throws(AccountError) {

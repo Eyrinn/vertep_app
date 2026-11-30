@@ -194,23 +194,6 @@
         }
       }
     },
-    "Check the connection and try again" : {
-      "comment" : "Hint on the card on Home when there is no connection or the search service cannot answer.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the connection and try again"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перевір з’єднання і спробуй ще раз"
-          }
-        }
-      }
-    },
     "Clear" : {
       "comment" : "Button in the search field on Home that clears the query.",
       "localizations" : {
@@ -636,6 +619,23 @@
         }
       }
     },
+    "The folder and random pick still work" : {
+      "comment" : "Hint on the card on Home when there is no connection or the search service cannot answer.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder and random pick still work"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тека й рандом працюють"
+          }
+        }
+      }
+    },
     "The folder is empty" : {
       "comment" : "Title of the empty folder card.",
       "localizations" : {
@@ -670,6 +670,23 @@
         }
       }
     },
+    "Title matches" : {
+      "comment" : "Label above the results of a title search on Home.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title matches"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збіги за назвою"
+          }
+        }
+      }
+    },
     "Title of a film or series" : {
       "comment" : "Placeholder of the search field on Home.",
       "localizations" : {
@@ -700,23 +717,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "До пошуку"
-          }
-        }
-      }
-    },
-    "Try again" : {
-      "comment" : "Button on the search unavailable card on Home. It runs the search again.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try again"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спробувати ще раз"
           }
         }
       }

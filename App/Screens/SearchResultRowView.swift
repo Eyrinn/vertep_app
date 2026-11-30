@@ -17,13 +17,27 @@ struct SearchResultRowView: View {
 
     var body: some View {
         let theme = ThemeTokens.forScheme(scheme)
+        VStack(spacing: 0) {
+            content(theme)
+                .padding(.top, Primitives.Space._8)
+                // The design leaves 9 pt above the line under the row.
+                .padding(.bottom, Primitives.Space._8 + 1)
+            Rectangle()
+                .fill(theme.borderSubtle)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func content(_ theme: ThemeTokens) -> some View {
         HStack(spacing: Primitives.Space._12) {
             Poster(url: TMDBImage.posterURL(path: result.posterPath), width: 40)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Primitives.Space._2) {
                 Text(verbatim: result.title)
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(theme.textPrimary)
-                    .lineLimit(1)
+                    // The design wraps a long title onto a second line.
+                    .lineLimit(2)
                     .truncationMode(.tail)
                 Text(verbatim: detailsLine)
                     .font(.system(size: 13))
@@ -34,8 +48,6 @@ struct SearchResultRowView: View {
             .accessibilityElement(children: .combine)
             AddButton(title: result.title, isAdded: isAdded, action: add)
         }
-        .padding(.vertical, Primitives.Space._8)
-        .padding(.horizontal, Primitives.Space._12)
     }
 
     /// The year, the type, and the director of a movie or the creator of a series, each
@@ -68,18 +80,20 @@ private struct AddButton: View {
 
     var body: some View {
         let theme = ThemeTokens.forScheme(scheme)
-        // The "✓" takes the other theme's primary text color, as the watched toggle does.
-        let inverse = ThemeTokens.forScheme(scheme == .dark ? .light : .dark)
         Button {
             // The title is in the folder already: the "✓" only shows it.
             guard !isAdded else { return }
             action()
         } label: {
-            Image(systemName: isAdded ? "checkmark" : "plus")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(isAdded ? inverse.textPrimary : theme.textOnAccent)
-                .frame(width: 32, height: 32)
-                .background(isAdded ? theme.statusWatched : theme.accentFill, in: Circle())
+            DesignIcon(name: isAdded ? "IconCheck12" : "IconPlus12", size: 12)
+                .foregroundStyle(isAdded ? theme.statusWatched : theme.textAccent)
+                .frame(width: 34, height: 34)
+                .background(isAdded ? theme.statusWatchedTint : theme.accentTint, in: Circle())
+                .overlay {
+                    if !isAdded {
+                        Circle().strokeBorder(DesignValues.addButtonRing(scheme), lineWidth: 1)
+                    }
+                }
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
                 .animation(.easeInOut(duration: Primitives.Duration.fast), value: isAdded)

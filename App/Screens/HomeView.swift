@@ -20,14 +20,22 @@ struct HomeView: View {
         VStack(spacing: 0) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            SearchField(query: $model.query, focused: $fieldFocused, submit: model.submit)
-                .padding(.horizontal, Primitives.Space._24)
-                .padding(.top, Primitives.Space._8)
-                // The pages reach the bottom edge of the screen. With the keyboard down,
-                // the field keeps clear of the home indicator; with it up, the field sits
-                // just above the keyboard.
-                .padding(.bottom, fieldFocused ? Primitives.Space._8 : Primitives.Space._40)
+            SearchField(
+                query: $model.query,
+                focused: $fieldFocused,
+                isSearching: model.state == .searching,
+                submit: model.submit
+            )
+            .padding(.horizontal, Primitives.Space._24)
+            .padding(.top, Primitives.Space._8)
+            // With the keyboard down, the field sits 40 points above the bottom edge of
+            // the screen, clear of the home indicator, as the design puts it; with it up,
+            // the field sits just above the keyboard.
+            .padding(.bottom, fieldFocused ? Primitives.Space._8 : Primitives.Space._40)
         }
+        // The page measures the field from the bottom edge of the screen, not from the
+        // home indicator's area. The keyboard still pushes the field up.
+        .ignoresSafeArea(.container, edges: .bottom)
         .animation(.easeInOut(duration: Primitives.Duration.fast), value: model.state)
         .background(theme.bgCanvas)
     }
@@ -38,41 +46,31 @@ struct HomeView: View {
         case .idle:
             HomePrompt()
         case .searching:
-            SearchingIndicator()
+            // The design shows the search running in the field itself.
+            Color.clear
         case .results(let results):
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(results) { result in
-                        SearchResultRowView(
-                            result: result,
-                            isAdded: model.addedIDs.contains(result.id),
-                            add: { Task { await model.add(result) } }
-                        )
-                    }
-                }
-                .padding(.horizontal, Primitives.Space._24 - Primitives.Space._12)
-                .padding(.vertical, Primitives.Space._8)
-            }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-            // The rows sit right above the field, as the design shows them.
-            .defaultScrollAnchor(.bottom)
+            SearchResultsCard(
+                results: results,
+                addedIDs: model.addedIDs,
+                add: { result in Task { await model.add(result) } }
+            )
         case .noResults:
+            // The design has no frame for this state; it is the empty-state component.
             stateCard {
                 EmptyStateCard(
-                    icon: Image(systemName: "magnifyingglass"),
+                    icon: Image("IconSearch12"),
                     title: Text("Nothing found", comment: "Title of the card on Home when a title search finds nothing."),
-                    hint: Text("Try another title", comment: "Hint on the card on Home when a title search finds nothing.")
+                    hint: Text("Try another title", comment: "Hint on the card on Home when a title search finds nothing."),
+                    kind: .offline
                 )
             }
         case .unavailable:
             stateCard {
                 EmptyStateCard(
-                    icon: Image(systemName: "wifi.slash"),
+                    icon: Image("IconWifiSlash28"),
                     title: Text("Search is unavailable", comment: "Title of the card on Home when there is no connection or the search service cannot answer."),
-                    hint: Text("Check the connection and try again", comment: "Hint on the card on Home when there is no connection or the search service cannot answer."),
-                    actionTitle: Text("Try again", comment: "Button on the search unavailable card on Home. It runs the search again."),
-                    action: model.retry
+                    hint: Text("The folder and random pick still work", comment: "Hint on the card on Home when there is no connection or the search service cannot answer."),
+                    kind: .offline
                 )
             }
         case .notConfigured:
@@ -90,6 +88,58 @@ struct HomeView: View {
         }
         .padding(.horizontal, Primitives.Space._24)
         .padding(.bottom, Primitives.Space._8)
+    }
+}
+
+/// The results of a title search: the design's card above the field, with the section
+/// label and one row per result. The card sits right above the field and scrolls when the
+/// results do not fit.
+private struct SearchResultsCard: View {
+    let results: [TitleSearchResult]
+    let addedIDs: Set<TitleID>
+    let add: (TitleSearchResult) -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let theme = ThemeTokens.forScheme(scheme)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: Primitives.Space._4) {
+                        Text("Title matches", comment: "Label above the results of a title search on Home.")
+                            .font(.system(size: 12, weight: .semibold))
+                            .tracking(DesignValues.sectionLabelTracking)
+                            .textCase(.uppercase)
+                            .foregroundStyle(theme.textTertiary)
+                            .padding(.vertical, Primitives.Space._4)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(results) { result in
+                            SearchResultRowView(
+                                result: result,
+                                isAdded: addedIDs.contains(result.id),
+                                add: { add(result) }
+                            )
+                        }
+                    }
+                    .padding(.top, Primitives.Space._16)
+                    .padding(.horizontal, Primitives.Space._16)
+                    .padding(.bottom, Primitives.Space._20)
+                    .background(
+                        theme.bgElevated,
+                        in: RoundedRectangle(cornerRadius: Primitives.Radius._24, style: .continuous)
+                    )
+                }
+                .padding(.horizontal, Primitives.Space._24)
+                .padding(.bottom, Primitives.Space._8)
+                .frame(minHeight: proxy.size.height, alignment: .bottom)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+            // The card sits right above the field, as the design shows it.
+            .defaultScrollAnchor(.bottom)
+        }
     }
 }
 
@@ -119,19 +169,24 @@ private struct HomePrompt: View {
     }
 }
 
-/// The search field at the bottom of Home, as the design's composer.
+/// The search field at the bottom of Home, as the design's composer: the search icon, the
+/// query, and the clear button, or the loading dots while a search runs.
 private struct SearchField: View {
     @Binding var query: String
     var focused: FocusState<Bool>.Binding
+    let isSearching: Bool
     let submit: () -> Void
     @Environment(\.colorScheme) private var scheme
 
+    /// The clear button is 32 points wide in a 44 point hit target.
+    private static let clearInset: CGFloat = (44 - 32) / 2
+
     var body: some View {
         let theme = ThemeTokens.forScheme(scheme)
-        HStack(spacing: Primitives.Space._8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 17))
-                .foregroundStyle(theme.textTertiary)
+        let showsClear = !isSearching && !query.isEmpty
+        HStack(spacing: DesignValues.composerSpacing) {
+            DesignIcon(name: "IconSearch12", size: 12)
+                .foregroundStyle(theme.textSecondary)
                 .accessibilityHidden(true)
             TextField(
                 text: $query,
@@ -142,49 +197,42 @@ private struct SearchField: View {
             }
             .font(.system(size: 17))
             .foregroundStyle(theme.textPrimary)
-            .tint(theme.textAccent)
+            .tint(theme.accentFill)
             .focused(focused)
             .submitLabel(.search)
             .autocorrectionDisabled()
             .onSubmit(submit)
-            if !query.isEmpty {
+            if isSearching {
+                DesignValues.loadingGradient(scheme)
+                    .frame(width: 16, height: 16)
+                    .mask(DesignIcon(name: "IconLoading16", size: 16))
+                    .accessibilityElement()
+                    .accessibilityLabel(Text("Searching…", comment: "Shown on Home while a title search runs."))
+            } else if showsClear {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 17))
-                        .foregroundStyle(theme.textTertiary)
+                    DesignIcon(name: "Close", size: 8)
+                        .foregroundStyle(theme.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .background(theme.chipFill, in: Circle())
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.leading, -Self.clearInset)
                 .accessibilityLabel(Text("Clear", comment: "Button in the search field on Home that clears the query."))
             }
         }
-        .padding(.leading, Primitives.Space._16)
-        .padding(.trailing, query.isEmpty ? Primitives.Space._16 : 0)
+        .padding(.leading, DesignValues.composerLeading(scheme))
+        .padding(
+            .trailing,
+            showsClear ? DesignValues.composerTrailing(scheme) - Self.clearInset : Primitives.Space._16
+        )
         .frame(height: 52)
         .background(theme.materialChrome, in: Capsule())
         .overlay(Capsule().strokeBorder(theme.materialChromeStroke, lineWidth: 1))
-    }
-}
-
-/// The state while a search runs.
-private struct SearchingIndicator: View {
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let theme = ThemeTokens.forScheme(scheme)
-        VStack(spacing: Primitives.Space._8) {
-            Spacer(minLength: 0)
-            ProgressView()
-                .tint(theme.textSecondary)
-            Text("Searching…", comment: "Shown on Home while a title search runs.")
-                .font(.system(size: 13))
-                .foregroundStyle(theme.textSecondary)
-        }
-        .padding(.bottom, Primitives.Space._24)
-        .accessibilityElement(children: .combine)
+        .shadow(color: DesignValues.composerShadow(scheme), radius: 12, x: 0, y: 8)
     }
 }
 
@@ -198,12 +246,13 @@ private struct SearchNotConfiguredMessage: View {
             "Search is not configured in this build",
             comment: "Shown on Home when a title search runs in a build where search is not configured."
         )
-        .font(.system(size: 15))
+        .font(.system(size: 13))
         .foregroundStyle(theme.textSecondary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(Primitives.Space._16)
-        .background(theme.bgElevated, in: RoundedRectangle(cornerRadius: Primitives.Radius._16, style: .continuous))
+        // The plain card of the search states.
+        .background(theme.bgElevated, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

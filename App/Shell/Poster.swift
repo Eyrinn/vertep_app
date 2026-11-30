@@ -29,11 +29,8 @@ struct Poster: View {
                     .resizable()
                     .scaledToFill()
             } else {
+                // The design has no icon on the plain card.
                 theme.bgSunken
-                    .overlay {
-                        Image(systemName: "film")
-                            .foregroundStyle(theme.textTertiary)
-                    }
             }
         }
         .frame(width: width, height: width * 3 / 2)

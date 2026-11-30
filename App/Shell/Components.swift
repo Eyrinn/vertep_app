@@ -100,20 +100,40 @@ struct AccentButton: View {
     }
 }
 
-/// The design's empty-state card: an icon, a title, a hint and, where the state leads
-/// somewhere, a compact accent button.
+/// The design's empty-state card. The folder kind is the brand card with an icon, a
+/// serif title, a hint and, where the state leads somewhere, a compact accent button; the
+/// offline kind is the plain card of a search state, with a smaller icon and title and no
+/// button.
 struct EmptyStateCard: View {
-    /// A template image, drawn at 36 points.
+    /// The design's kinds of the card.
+    enum Kind {
+        /// The brand card, as on the empty folder.
+        case folder
+        /// The plain card of a search state on Home, as when search is unavailable.
+        case offline
+    }
+
+    /// A template image, drawn at 36 points on the folder kind and at 28 on the offline
+    /// kind.
     let icon: Image
     let title: Text
     let hint: Text
+    /// The button of the folder kind. The offline kind has none.
     var actionTitle: Text?
     var action: (() -> Void)?
+    var kind: Kind = .folder
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        switch kind {
+        case .folder: folderCard
+        case .offline: offlineCard
+        }
+    }
+
+    private var folderCard: some View {
         let theme = ThemeTokens.forScheme(scheme)
-        VStack(spacing: Primitives.Space._4) {
+        return VStack(spacing: Primitives.Space._4) {
             icon
                 .renderingMode(.template)
                 .resizable()
@@ -141,5 +161,31 @@ struct EmptyStateCard: View {
         .padding(.horizontal, Primitives.Space._16)
         .frame(maxWidth: .infinity, minHeight: 232)
         .background(theme.bgBrand, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var offlineCard: some View {
+        let theme = ThemeTokens.forScheme(scheme)
+        return VStack(spacing: Primitives.Space._16) {
+            icon
+                .renderingMode(.template)
+                .resizable()
+                .frame(width: 28, height: 28)
+                .foregroundStyle(theme.textSecondary)
+                .accessibilityHidden(true)
+            VStack(spacing: Primitives.Space._8) {
+                title
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(theme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                hint
+                    .font(.system(size: 13))
+                    .foregroundStyle(theme.textSecondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.vertical, Primitives.Space._16)
+        .padding(.horizontal, DesignValues.stateCardHorizontalPadding(scheme))
+        .frame(maxWidth: .infinity)
+        .background(theme.bgElevated, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

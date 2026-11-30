@@ -27,6 +27,7 @@ public actor APISession {
     private let attestation: any AppAttestation
     private let keyStore: any KeyIDStore
     private let transport: any HTTPTransport
+    private let allowsLocalHTTP: Bool
 
     private var sessionToken: String?
     /// The session being opened, which every request that needs a session waits for, so
@@ -53,22 +54,33 @@ public actor APISession {
         var retries: Retries
     }
 
+    /// The session sends every request to a path under `baseURL`. When `APIAddress` does
+    /// not allow `baseURL`, every request fails as `failed` and the session sends nothing.
+    ///
+    /// - Parameter allowsLocalHTTP: Whether `baseURL` may be `http://localhost`. Only a
+    ///   debug build allows it.
     public init(
         baseURL: URL,
         attestation: any AppAttestation,
         keyStore: any KeyIDStore,
-        transport: any HTTPTransport = HardenedTransport()
+        transport: any HTTPTransport = HardenedTransport(),
+        allowsLocalHTTP: Bool = APIAddress.allowsLocalHTTP
     ) {
         self.baseURL = baseURL
         self.attestation = attestation
         self.keyStore = keyStore
         self.transport = transport
+        self.allowsLocalHTTP = allowsLocalHTTP
     }
 
     /// Sends `GET <path>?<query>` with the session token, and returns the body of the
     /// success. When the API answers that the session expired, opens a new session and
     /// sends the request once more.
+    ///
+    /// A path that is not a relative path under the base URL fails as `failed` before the
+    /// session sends anything, a session request included.
     public func get(_ path: String, query: [(String, String)]) async throws(APIFailure) -> Data {
+        _ = try url(path, query: query)
         var retries = Retries()
         let token = try await session(&retries)
         if let data = try await get(path, query: query, token: token) {
@@ -230,8 +242,12 @@ public actor APISession {
 
     // MARK: - HTTP
 
+    /// The URL of `path` under the base URL. A base URL that `APIAddress` does not allow,
+    /// or a path that is not a relative path under it, fails before anything is sent.
     private func url(_ path: String, query: [(String, String)] = []) throws(APIFailure) -> URL {
-        guard let url = baseURL.appendingRawPath(path, query: query) else { throw .failed }
+        guard let url = APIAddress.url(base: baseURL, path: path, query: query, allowsLocalHTTP: allowsLocalHTTP) else {
+            throw .failed
+        }
         return url
     }
 

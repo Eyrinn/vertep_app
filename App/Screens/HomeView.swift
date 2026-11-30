@@ -269,8 +269,8 @@ extension SearchModel {
         )
     }
 }
-#endif
 
 #Preview {
     HomeView(model: .preview())
 }
+#endif

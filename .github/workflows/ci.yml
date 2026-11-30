@@ -2,8 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Builds and tests the open variant of the app on every pull request, with Xcode 27.
-# The job fails when the runner has no Xcode 27. It never builds with another version.
+# Builds and tests the open variant of the app on every pull request, with Xcode 27, then
+# builds it in the Release configuration too, so a break that only Release shows fails the
+# pull request. The job fails when the runner has no Xcode 27. It never builds with another
+# version.
 
 name: CI
 
@@ -82,3 +84,16 @@ jobs:
             -scheme Vertep \
             -destination "$DESTINATION" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData"
+
+      - name: Build Release
+        # The tests run a Debug build. Code that only Debug builds compile, such as previews
+        # that use Debug-only helpers, breaks Release alone, so the job builds Release as well.
+        # A simulator build needs no code signing.
+        run: |
+          xcodebuild build \
+            -project Vertep.xcodeproj \
+            -scheme Vertep \
+            -configuration Release \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO

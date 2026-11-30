@@ -114,6 +114,9 @@ private struct TopBar: View {
     }
 }
 
+// The preview models exist only in Debug builds.
+#if DEBUG
 #Preview {
     RootView(folder: .preview(), search: .preview())
 }
+#endif

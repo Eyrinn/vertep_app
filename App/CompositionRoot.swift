@@ -24,6 +24,8 @@ final class CompositionRoot {
     let searchLanguage: SearchLanguage
     /// The state of the folder screen.
     let folder: FolderModel
+    /// The state of the search on Home.
+    let search: SearchModel
 
     private let logger = Logger(subsystem: "app.vertep.ios", category: "CompositionRoot")
 
@@ -48,6 +50,12 @@ final class CompositionRoot {
             store: folderStore,
             details: titleDetails,
             network: SystemNetworkStatus(),
+            language: searchLanguage,
+            personalFolderName: Self.personalFolderName
+        )
+        search = SearchModel(
+            search: titleSearch,
+            store: folderStore,
             language: searchLanguage,
             personalFolderName: Self.personalFolderName
         )

@@ -6,20 +6,23 @@ import Core
 import CryptoKit
 import Foundation
 
-/// The session with a proxy that follows `docs/search-api.md`, which the title search and
-/// the title details share.
+/// The App Attest session with an API that follows `docs/search-api.md`. The app keeps one
+/// per installation, and every API request that needs a session gets it here: the title
+/// search and the title details share it, and so do the requests added later.
 ///
-/// The proxy answers a request only for a session, and opens a session only for an App
+/// No caller gets the session token. A caller gets a request performed.
+///
+/// The API answers a request only for a session, and opens a session only for an App
 /// Attest key. The key id is kept in `keyStore`. The session token is kept in memory only,
 /// so a new launch opens a new session with the stored key.
 ///
 /// Each kind of failure is retried at most once per request: an expired session, a
-/// challenge the proxy did not accept, and a stored key the proxy rejected or the device
+/// challenge the API did not accept, and a stored key the API rejected or the device
 /// lost. The session a request opens again after an expired session gets only the retries
 /// that the first session left. A request that waits for a session another request is
 /// opening counts the retries that opening used as its own. One request therefore sends a
 /// bounded number of requests.
-public actor ProxySession {
+public actor APISession {
     private let baseURL: URL
     private let attestation: any AppAttestation
     private let keyStore: any KeyIDStore
@@ -32,9 +35,9 @@ public actor ProxySession {
 
     /// The retries that one request can still make. The contract allows each kind once.
     private struct Retries: Sendable {
-        /// A new challenge after the proxy did not accept one.
+        /// A new challenge after the API did not accept one.
         var newChallenge = true
-        /// A new key after the proxy rejected the stored key or the device lost it.
+        /// A new key after the API rejected the stored key or the device lost it.
         var newKey = true
 
         /// The retries that are left when `other` is also left: a retry that either of
@@ -63,15 +66,15 @@ public actor ProxySession {
     }
 
     /// Sends `GET <path>?<query>` with the session token, and returns the body of the
-    /// success. When the proxy answers that the session expired, opens a new session and
+    /// success. When the API answers that the session expired, opens a new session and
     /// sends the request once more.
-    func get(_ path: String, query: [(String, String)]) async throws(ProxyFailure) -> Data {
+    public func get(_ path: String, query: [(String, String)]) async throws(APIFailure) -> Data {
         var retries = Retries()
         let token = try await session(&retries)
         if let data = try await get(path, query: query, token: token) {
             return data
         }
-        // The proxy no longer knows the session. Open a new one and send the request once
+        // The API no longer knows the session. Open a new one and send the request once
         // more. The new session gets only the retries that the first one left.
         discard(token)
         let renewed = try await session(&retries)
@@ -82,8 +85,8 @@ public actor ProxySession {
         throw .unavailable
     }
 
-    /// Returns nil when the proxy answers that the session expired.
-    private func get(_ path: String, query: [(String, String)], token: String) async throws(ProxyFailure) -> Data? {
+    /// Returns nil when the API answers that the session expired.
+    private func get(_ path: String, query: [(String, String)], token: String) async throws(APIFailure) -> Data? {
         var request = URLRequest(url: try url(path, query: query))
         request.httpMethod = "GET"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -101,7 +104,7 @@ public actor ProxySession {
 
     /// Returns the current session, or opens one with the retries this request has left.
     /// The retries that the opening used are removed from `retries`.
-    private func session(_ retries: inout Retries) async throws(ProxyFailure) -> String {
+    private func session(_ retries: inout Retries) async throws(APIFailure) -> String {
         if let sessionToken { return sessionToken }
         let task: Task<OpenedSession, any Error>
         if let opening {
@@ -115,7 +118,7 @@ public actor ProxySession {
             let opened = try await task.value
             retries = retries.intersection(opened.retries)
             return opened.token
-        } catch let error as ProxyFailure {
+        } catch let error as APIFailure {
             throw error
         } catch {
             throw .unavailable
@@ -126,7 +129,7 @@ public actor ProxySession {
         if sessionToken == token { sessionToken = nil }
     }
 
-    private func openAndKeepSession(_ allowed: Retries) async throws(ProxyFailure) -> OpenedSession {
+    private func openAndKeepSession(_ allowed: Retries) async throws(APIFailure) -> OpenedSession {
         defer { opening = nil }
         var retries = allowed
         let token = try await openSession(&retries)
@@ -135,16 +138,16 @@ public actor ProxySession {
     }
 
     /// Opens a session with the stored key. When there is none, attests a new key and
-    /// opens a session with that. When the proxy rejects the stored key, or the device no
+    /// opens a session with that. When the API rejects the stored key, or the device no
     /// longer has it, does the same if `retries` still allows a new key, and otherwise
     /// fails.
-    private func openSession(_ retries: inout Retries) async throws(ProxyFailure) -> String {
+    private func openSession(_ retries: inout Retries) async throws(APIFailure) -> String {
         if let keyID = keyStore.load() {
             if let token = try await openSession(keyID: keyID, attestingKey: false, retries: &retries) {
                 return token
             }
             keyStore.delete()
-            // This request already replaced a key, and the proxy rejected the new one too.
+            // This request already replaced a key, and the API rejected the new one too.
             guard retries.newKey else { throw .failed }
             retries.newKey = false
         }
@@ -158,19 +161,19 @@ public actor ProxySession {
         if let token = try await openSession(keyID: keyID, attestingKey: true, retries: &retries) {
             return token
         }
-        // The proxy rejected a key it has just seen attested. A retry would only repeat it.
+        // The API rejected a key it has just seen attested. A retry would only repeat it.
         keyStore.delete()
         throw .failed
     }
 
     /// Attests the key, or signs an assertion with it, and opens a session. Returns nil
-    /// when the proxy rejects the key or the device reports the key as invalid. Gets a new
-    /// challenge once when the proxy does not accept one and `retries` still allows it.
+    /// when the API rejects the key or the device reports the key as invalid. Gets a new
+    /// challenge once when the API does not accept one and `retries` still allows it.
     private func openSession(
         keyID: String,
         attestingKey: Bool,
         retries: inout Retries
-    ) async throws(ProxyFailure) -> String? {
+    ) async throws(APIFailure) -> String? {
         while true {
             let challenge = try await challenge()
             let clientDataHash = Data(SHA256.hash(data: challenge.bytes))
@@ -185,8 +188,8 @@ public actor ProxySession {
             }
 
             let body: any Encodable = attestingKey
-                ? ProxyAPI.AttestRequest(keyId: keyID, challenge: challenge.text, attestation: proof.base64EncodedString())
-                : ProxyAPI.AssertRequest(keyId: keyID, challenge: challenge.text, assertion: proof.base64EncodedString())
+                ? SessionAPI.AttestRequest(keyId: keyID, challenge: challenge.text, attestation: proof.base64EncodedString())
+                : SessionAPI.AssertRequest(keyId: keyID, challenge: challenge.text, assertion: proof.base64EncodedString())
             var request = URLRequest(url: try url(attestingKey ? "/v1/sessions/attest" : "/v1/sessions/assert"))
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -194,7 +197,7 @@ public actor ProxySession {
 
             switch try await send(request) {
             case .success(let data):
-                guard let session = try? JSONDecoder().decode(ProxyAPI.Session.self, from: data) else {
+                guard let session = try? JSONDecoder().decode(SessionAPI.Session.self, from: data) else {
                     throw .unavailable
                 }
                 return session.sessionToken
@@ -209,13 +212,13 @@ public actor ProxySession {
         }
     }
 
-    /// Gets a new challenge: its text as the proxy sent it, and its bytes.
-    private func challenge() async throws(ProxyFailure) -> (text: String, bytes: Data) {
+    /// Gets a new challenge: its text as the API sent it, and its bytes.
+    private func challenge() async throws(APIFailure) -> (text: String, bytes: Data) {
         var request = URLRequest(url: try url("/v1/challenge"))
         request.httpMethod = "POST"
         switch try await send(request) {
         case .success(let data):
-            guard let body = try? JSONDecoder().decode(ProxyAPI.Challenge.self, from: data),
+            guard let body = try? JSONDecoder().decode(SessionAPI.Challenge.self, from: data),
                   let bytes = Data(base64Encoded: body.challenge) else {
                 throw .unavailable
             }
@@ -227,14 +230,14 @@ public actor ProxySession {
 
     // MARK: - HTTP
 
-    private func url(_ path: String, query: [(String, String)] = []) throws(ProxyFailure) -> URL {
+    private func url(_ path: String, query: [(String, String)] = []) throws(APIFailure) -> URL {
         guard let url = baseURL.appendingRawPath(path, query: query) else { throw .failed }
         return url
     }
 
     /// Sends a request. A response that is not a success is read as an error code of the
     /// contract. A request that gets no response is reported as `unavailable`.
-    private func send(_ request: URLRequest) async throws(ProxyFailure) -> Result<Data, ProxyAPI.ErrorCode> {
+    private func send(_ request: URLRequest) async throws(APIFailure) -> Result<Data, SessionAPI.ErrorCode> {
         var request = request
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let data: Data
@@ -245,28 +248,14 @@ public actor ProxySession {
             throw .unavailable
         }
         if (200..<300).contains(response.statusCode) { return .success(data) }
-        return .failure(ProxyAPI.ErrorCode(status: response.statusCode, body: data))
+        return .failure(SessionAPI.ErrorCode(status: response.statusCode, body: data))
     }
 }
 
-/// Why a request to the proxy gave no answer. Each client reports it in its own error type.
-enum ProxyFailure: Error, Sendable, Hashable {
+/// Why a request to the API gave no answer. Each client reports it in its own error type.
+public enum APIFailure: Error, Sendable, Hashable {
     /// The request failed and a retry would fail the same way.
     case failed
-    /// The proxy cannot answer now. A later request can succeed.
+    /// The API cannot answer now. A later request can succeed.
     case unavailable
-
-    var searchError: TitleSearchError {
-        switch self {
-        case .failed: .failed
-        case .unavailable: .unavailable
-        }
-    }
-
-    var detailsError: TitleDetailsError {
-        switch self {
-        case .failed: .failed
-        case .unavailable: .unavailable
-        }
-    }
 }

@@ -2,17 +2,18 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import APIClient
 import Core
 import Foundation
 
 /// Searches titles through a proxy that follows `docs/search-api.md`.
 ///
-/// The session, its App Attest key and its retries are `ProxySession`'s. A search and a
+/// The session, its App Attest key and its retries are `APISession`'s. A search and a
 /// details request that are given the same session share it.
 public struct ProxyTitleSearch: TitleSearch {
-    private let session: ProxySession
+    private let session: APISession
 
-    public init(session: ProxySession) {
+    public init(session: APISession) {
         self.session = session
     }
 
@@ -23,7 +24,7 @@ public struct ProxyTitleSearch: TitleSearch {
         keyStore: any KeyIDStore,
         transport: any HTTPTransport = URLSession.shared
     ) {
-        self.init(session: ProxySession(baseURL: baseURL, attestation: attestation, keyStore: keyStore, transport: transport))
+        self.init(session: APISession(baseURL: baseURL, attestation: attestation, keyStore: keyStore, transport: transport))
     }
 
     public func search(_ query: String, language: SearchLanguage) async throws(TitleSearchError) -> [TitleSearchResult] {

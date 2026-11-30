@@ -5,8 +5,9 @@
 
 import PackageDescription
 
-// Search implements the title search and the App Attest client that Core declares. It uses
-// only Apple's frameworks, so it adds no package to the dependency graph.
+// Search implements the title search and the title details that Core declares. Through the
+// API it uses the App Attest session of the APIClient package. It uses only Apple's
+// frameworks and the app's own packages, so it adds no package to the dependency graph.
 let package = Package(
     name: "Search",
     platforms: [
@@ -19,11 +20,15 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../Core"),
+        .package(path: "../APIClient"),
     ],
     targets: [
         .target(
             name: "Search",
-            dependencies: [.product(name: "Core", package: "Core")]
+            dependencies: [
+                .product(name: "Core", package: "Core"),
+                .product(name: "APIClient", package: "APIClient"),
+            ]
         ),
         .testTarget(
             name: "SearchTests",

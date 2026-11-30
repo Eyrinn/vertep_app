@@ -21,7 +21,7 @@ extension URLSession: HTTPTransport {
 extension URL {
     /// Appends `path`, which starts with `/`, to this URL's text unchanged, after removing
     /// any trailing `/` of this URL. A base URL with a path prefix keeps the prefix.
-    func appendingRawPath(_ path: String, query: [(String, String)] = []) -> URL? {
+    public func appendingRawPath(_ path: String, query: [(String, String)] = []) -> URL? {
         var text = absoluteString
         while text.hasSuffix("/") { text.removeLast() }
         text += path

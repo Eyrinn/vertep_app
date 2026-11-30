@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import APIClient
 import Core
 import Foundation
 
@@ -9,12 +10,12 @@ import Foundation
 ///
 /// It sends one titles request per details request, which holds at most 20 ids, and asks
 /// for the proxy's default number of cast names. The session, its App Attest key and its
-/// retries are `ProxySession`'s, so a search and a details request given the same session
+/// retries are `APISession`'s, so a search and a details request given the same session
 /// share it.
 public struct ProxyTitleDetails: TitleDetailsProvider {
-    private let session: ProxySession
+    private let session: APISession
 
-    public init(session: ProxySession) {
+    public init(session: APISession) {
         self.session = session
     }
 

@@ -427,8 +427,8 @@ The service ends every session of the account except the session of the access t
 
 The client keeps its access token and its refresh token.
 
-Errors: `invalid_request`, `access_token_expired`, `session_expired`, `too_many_requests`,
-`unavailable`.
+Errors: `invalid_request`, `access_token_expired`, `account_blocked`, `session_expired`,
+`too_many_requests`, `unavailable`.
 
 ## Account
 
@@ -458,8 +458,8 @@ Response `200 OK`:
 |---|---|---|
 | `account` | object | The account, as "The account object" describes it. |
 
-Errors: `invalid_request`, `access_token_expired`, `session_expired`, `too_many_requests`,
-`unavailable`.
+Errors: `invalid_request`, `access_token_expired`, `account_blocked`, `session_expired`,
+`too_many_requests`, `unavailable`.
 
 ### Set or change the username
 
@@ -493,8 +493,8 @@ name. During that time the account can take its old name back, and another accou
 Response `200 OK`: the same body as "Get the current account", with the new username.
 
 Errors: `invalid_request`, `invalid_username`, `username_taken`, `username_reserved`,
-`username_not_allowed`, `access_token_expired`, `session_expired`, `too_many_requests`,
-`unavailable`.
+`username_not_allowed`, `access_token_expired`, `account_blocked`, `session_expired`,
+`too_many_requests`, `unavailable`.
 
 ### Get a step-up token
 
@@ -562,7 +562,8 @@ Response `200 OK`:
 | `stepUpTokenExpiresIn` | integer | The seconds until the step-up token expires. |
 
 Errors: `invalid_request`, `invalid_challenge`, `credential_rejected`,
-`access_token_expired`, `session_expired`, `too_many_requests`, `unavailable`.
+`access_token_expired`, `account_blocked`, `session_expired`, `too_many_requests`,
+`unavailable`.
 
 ### Delete the account
 
@@ -594,8 +595,8 @@ After the deletion, the client deletes its access token and its refresh token. T
 account's passkeys stay on the person's devices until the person removes them, but the
 service answers `credential_rejected` to them.
 
-Errors: `invalid_request`, `step_up_required`, `access_token_expired`, `session_expired`,
-`too_many_requests`, `unavailable`.
+Errors: `invalid_request`, `step_up_required`, `access_token_expired`, `account_blocked`,
+`session_expired`, `too_many_requests`, `unavailable`.
 
 ## Passkey management
 
@@ -646,8 +647,8 @@ Response `200 OK`:
 |---|---|---|
 | `passkeys` | array of objects | The passkeys of the account, oldest first, as "The passkey object" describes them. The array is empty when the account has no passkey. |
 
-Errors: `invalid_request`, `access_token_expired`, `session_expired`, `too_many_requests`,
-`unavailable`.
+Errors: `invalid_request`, `access_token_expired`, `account_blocked`, `session_expired`,
+`too_many_requests`, `unavailable`.
 
 ### Get options to add a passkey
 
@@ -695,8 +696,8 @@ Response `200 OK`:
 | `userName` | string | The name that the system shows for the passkey. |
 | `excludeCredentialIds` | array of strings, Base64 | The credential id of every passkey of the account. |
 
-Errors: `invalid_request`, `step_up_required`, `access_token_expired`, `session_expired`,
-`too_many_requests`, `unavailable`.
+Errors: `invalid_request`, `step_up_required`, `access_token_expired`, `account_blocked`,
+`session_expired`, `too_many_requests`, `unavailable`.
 
 ### Add a passkey
 
@@ -763,7 +764,8 @@ Response `200 OK`:
 | `passkey` | object | The new passkey, as "The passkey object" describes it. |
 
 Errors: `invalid_request`, `invalid_challenge`, `credential_rejected`, `step_up_required`,
-`access_token_expired`, `session_expired`, `too_many_requests`, `unavailable`.
+`access_token_expired`, `account_blocked`, `session_expired`, `too_many_requests`,
+`unavailable`.
 
 ### Delete a passkey
 
@@ -802,7 +804,7 @@ Apple, because the account then has no way to sign in. It answers `last_sign_in_
 keeps the passkey. An account that signs in with Apple can delete all of its passkeys.
 
 Errors: `invalid_request`, `step_up_required`, `last_sign_in_method`, `access_token_expired`,
-`session_expired`, `too_many_requests`, `unavailable`.
+`account_blocked`, `session_expired`, `too_many_requests`, `unavailable`.
 
 ## Errors
 
@@ -831,7 +833,7 @@ An error response has the body that `docs/search-api.md` describes in "Errors":
 | 401 | `access_token_expired` | The access token is missing, has expired, or the service does not know it. | Every "Signed in" request. | Refreshes the session and sends the request again, once. |
 | 401 | `refresh_token_invalid` | The refresh token has expired, was already used, or the service does not know it. Or its session ended: by a sign-out, by a sign-out on all other devices, or by the deletion of the passkey that opened it. | Refresh the session. | Deletes its tokens. The person signs in again. |
 | 401 | `credential_rejected` | The service does not accept the passkey, the identity token or the authorization code. For a step-up, also a passkey or an Apple ID of another account. To add a passkey, also a passkey that the service already knows. | Passkey registration, passkey sign-in, Sign in with Apple, step-up, add a passkey. | Reports that the sign-in or the confirmation failed. No retry. |
-| 403 | `account_blocked` | The account is blocked. The service ended its sessions. | Passkey sign-in, Sign in with Apple, refresh the session. | Deletes its tokens and tells the person that the account is blocked. No retry. |
+| 403 | `account_blocked` | The account is blocked. The service ended its sessions. A "Signed in" request gets this answer also while its access token has not expired. | Passkey sign-in, Sign in with Apple, refresh the session, every "Signed in" request. | Deletes its tokens and tells the person that the account is blocked. No retry. |
 | 403 | `step_up_required` | The step-up token is missing, has expired, was already used, or belongs to another account. | Get options to add a passkey, add a passkey, delete a passkey, delete the account. | Gets a new step-up token, and sends the request again with it, once. To add a passkey, it starts again from the options. |
 | 409 | `last_sign_in_method` | The passkey is the last passkey of an account that does not sign in with Apple. | Delete a passkey. | Tells the person that the account needs another passkey before it can delete this one. No retry. |
 | 409 | `username_taken` | Another account has this name, or holds it after a change or a deletion. | Set the username. | Asks the person for another name. |
@@ -860,7 +862,10 @@ above.
    sends the request again, once.
 4. If the service answers `access_token_expired`, the client refreshes the session and sends
    the request again, once.
-5. If a refresh answers `refresh_token_invalid` or `account_blocked`, the client deletes its
+5. If the service answers `account_blocked`, the client deletes its tokens and tells the
+   person that the account is blocked. The person is signed out. The client does not send
+   the request again.
+6. If a refresh answers `refresh_token_invalid` or `account_blocked`, the client deletes its
    tokens, and the person is signed out.
 
 The client sends one refresh at a time. A request that needs a refresh while another refresh

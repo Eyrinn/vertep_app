@@ -331,16 +331,25 @@ public actor AccountClient: AccountService, AuthorizedRequests {
     /// Asks the person to confirm with a passkey on the device, or with Apple when the
     /// device has no passkey, and returns a step-up token.
     private func stepUpToken() async throws(AccountError) -> String {
-        let body: AccountAPI.StepUpRequest
-        if let assertion = try await stepUpAssertion() {
-            body = AccountAPI.StepUpRequest(passkey: assertion, apple: nil)
-        } else {
-            body = AccountAPI.StepUpRequest(passkey: nil, apple: try await appleCredential().request)
+        // The contract asks for a new challenge or nonce and one more confirmation when the
+        // API did not accept the challenge, for example after a slow confirmation.
+        for attempt in 1...2 {
+            let body: AccountAPI.StepUpRequest
+            if let assertion = try await stepUpAssertion() {
+                body = AccountAPI.StepUpRequest(passkey: assertion, apple: nil)
+            } else {
+                body = AccountAPI.StepUpRequest(passkey: nil, apple: try await appleCredential().request)
+            }
+            let response = try await sendForAccount(APIRequest(.post, "/v1/account/step-up", body: AccountAPI.json(body)))
+            if response.isSuccess {
+                guard let stepUp = AccountAPI.decode(AccountAPI.StepUp.self, from: response) else { throw .unavailable }
+                return stepUp.stepUpToken
+            }
+            let code = AccountAPI.ErrorCode(response)
+            if code == .invalidChallenge, attempt == 1 { continue }
+            throw code.accountError
         }
-        let response = try await sendForAccount(APIRequest(.post, "/v1/account/step-up", body: AccountAPI.json(body)))
-        guard response.isSuccess else { throw AccountAPI.ErrorCode(response).accountError }
-        guard let stepUp = AccountAPI.decode(AccountAPI.StepUp.self, from: response) else { throw .unavailable }
-        return stepUp.stepUpToken
+        throw .failed
     }
 
     /// A passkey assertion for a step-up, or nil when the device has no passkey.

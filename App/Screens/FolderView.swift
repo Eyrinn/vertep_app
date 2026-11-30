@@ -142,10 +142,10 @@ extension FolderModel {
 private struct OfflineNetworkStatus: NetworkStatus {
     func isOnline() async -> Bool { false }
 }
-#endif
 
 #Preview {
     let model = FolderModel.preview()
     FolderView(model: model, goHome: {})
         .task { await model.reload() }
 }
+#endif

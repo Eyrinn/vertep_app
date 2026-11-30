@@ -4,7 +4,8 @@
 
 // Search re-exports APIClient and names `APISession` `ProxySession`. A file that imports
 // only Search can reach the App Attest session, the key id store, the App Attest client of
-// a device and the HTTP transport.
+// a device and the HTTP transport. This keeps the code that builds a search, and its tests,
+// free of a separate import of APIClient.
 @_exported import APIClient
 import Core
 

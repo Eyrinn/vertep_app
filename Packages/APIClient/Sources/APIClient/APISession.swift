@@ -23,7 +23,8 @@ import Foundation
 /// opening counts the retries that opening used as its own. One request therefore sends a
 /// bounded number of requests.
 public actor APISession {
-    private let baseURL: URL
+    /// The URL every request goes under.
+    public nonisolated let baseURL: URL
     private let attestation: any AppAttestation
     private let keyStore: any KeyIDStore
     private let transport: any HTTPTransport
@@ -80,36 +81,58 @@ public actor APISession {
     /// A path that is not a relative path under the base URL fails as `failed` before the
     /// session sends anything, a session request included.
     public func get(_ path: String, query: [(String, String)]) async throws(APIFailure) -> Data {
-        _ = try url(path, query: query)
+        let response = try await send(APIRequest(.get, path, query: query.map { (name: $0.0, value: $0.1) }))
+        if response.isSuccess { return response.body }
+        throw SessionAPI.ErrorCode(status: response.status, body: response.body).failure
+    }
+
+    /// Sends `request` with the session token and with `headers`, and returns the answer of
+    /// the API, a success or not. When the API answers that the session expired, opens a
+    /// new session and sends the request once more; when the API answers so again, fails
+    /// as `unavailable`.
+    ///
+    /// `headers` cannot replace a header the session sets: `Authorization`, `Accept` and
+    /// `Content-Type`. A request that tries to fails as `failed` before anything is sent,
+    /// and so does a path that is not a relative path under the base URL.
+    public func send(_ request: APIRequest, headers: [String: String] = [:]) async throws(APIFailure) -> APIResponse {
+        let reserved: Set<String> = ["authorization", "accept", "content-type"]
+        guard headers.keys.allSatisfy({ !reserved.contains($0.lowercased()) }) else { throw .failed }
+        let query = request.query.map { ($0.name, $0.value) }
+        _ = try url(request.path, query: query)
         var retries = Retries()
         let token = try await session(&retries)
-        if let data = try await get(path, query: query, token: token) {
-            return data
+        if let response = try await send(request, headers: headers, token: token) {
+            return response
         }
         // The API no longer knows the session. Open a new one and send the request once
         // more. The new session gets only the retries that the first one left.
         discard(token)
         let renewed = try await session(&retries)
-        if let data = try await get(path, query: query, token: renewed) {
-            return data
+        if let response = try await send(request, headers: headers, token: renewed) {
+            return response
         }
         discard(renewed)
         throw .unavailable
     }
 
     /// Returns nil when the API answers that the session expired.
-    private func get(_ path: String, query: [(String, String)], token: String) async throws(APIFailure) -> Data? {
-        var request = URLRequest(url: try url(path, query: query))
-        request.httpMethod = "GET"
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        switch try await send(request) {
-        case .success(let data):
-            return data
-        case .failure(.sessionExpired):
-            return nil
-        case .failure(let code):
-            throw code.failure
+    private func send(_ request: APIRequest, headers: [String: String], token: String) async throws(APIFailure) -> APIResponse? {
+        var urlRequest = URLRequest(url: try url(request.path, query: request.query.map { ($0.name, $0.value) }))
+        urlRequest.httpMethod = request.method.rawValue
+        for (name, value) in headers {
+            urlRequest.setValue(value, forHTTPHeaderField: name)
         }
+        if let body = request.body {
+            urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            urlRequest.httpBody = body
+        }
+        urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let response = try await sendRaw(urlRequest)
+        if response.status == SessionAPI.ErrorCode.sessionExpired.status,
+           SessionAPI.ErrorCode(status: response.status, body: response.body) == .sessionExpired {
+            return nil
+        }
+        return response
     }
 
     // MARK: - Session
@@ -255,6 +278,14 @@ public actor APISession {
     /// contract. A request the transport refused is reported as `failed`, and a request that
     /// gets no response as `unavailable`.
     private func send(_ request: URLRequest) async throws(APIFailure) -> Result<Data, SessionAPI.ErrorCode> {
+        let response = try await sendRaw(request)
+        if response.isSuccess { return .success(response.body) }
+        return .failure(SessionAPI.ErrorCode(status: response.status, body: response.body))
+    }
+
+    /// Sends a request and returns the answer as it came. A request the transport refused
+    /// is reported as `failed`, and a request that gets no response as `unavailable`.
+    private func sendRaw(_ request: URLRequest) async throws(APIFailure) -> APIResponse {
         var request = request
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let data: Data
@@ -266,8 +297,7 @@ public actor APISession {
         } catch {
             throw .unavailable
         }
-        if (200..<300).contains(response.statusCode) { return .success(data) }
-        return .failure(SessionAPI.ErrorCode(status: response.statusCode, body: data))
+        return APIResponse(status: response.statusCode, body: data)
     }
 }
 

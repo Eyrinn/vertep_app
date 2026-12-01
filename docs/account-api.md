@@ -423,7 +423,9 @@ The request has no body.
 
 The service ends every session of the account except the session of the access token in
 `Account-Token`. The refresh tokens of the ended sessions no longer work: the service answers
-`refresh_token_invalid` to them. Response `204 No Content`, with no body.
+`refresh_token_invalid` to them. The access tokens of the ended sessions stop working at once,
+before they expire: the service answers `access_token_expired` to them. Response
+`204 No Content`, with no body.
 
 The client keeps its access token and its refresh token.
 
@@ -792,9 +794,11 @@ Content-Type: application/json
 
 The service deletes the passkey and ends every session that the passkey opened, by a passkey
 registration or by a passkey sign-in. The refresh tokens of those sessions no longer work:
-the service answers `refresh_token_invalid` to them. When the passkey opened the session of
-the client that sends the deletion, that session ends too. Response `204 No Content`, with no
-body. The service also answers `204 No Content` when the account has no passkey with this id.
+the service answers `refresh_token_invalid` to them. The access tokens of those sessions stop
+working at once, before they expire: the service answers `access_token_expired` to them. When
+the passkey opened the session of the client that sends the deletion, that session ends too.
+Response `204 No Content`, with no body. The service also answers `204 No Content` when the
+account has no passkey with this id.
 
 The deleted passkey stays on the person's devices until the person removes it, but the
 service answers `credential_rejected` to it.
@@ -830,7 +834,7 @@ An error response has the body that `docs/search-api.md` describes in "Errors":
 | 400 | `invalid_challenge` | The service did not issue the passkey challenge or the nonce, it was already used, or it is no longer valid. | Passkey registration, passkey sign-in, Sign in with Apple, step-up, add a passkey. | Gets a new challenge or nonce, and asks the person again. |
 | 400 | `invalid_username` | The username does not have 3 to 20 characters of `a-z`, `0-9` and `_`. | Set the username. | Tells the person which characters a name can have. No retry. |
 | 401 | `session_expired` | The attested session token is missing, has expired, or the service does not know it. | Every request. | Opens a new attested session as `docs/search-api.md` describes, and sends the request again, once. |
-| 401 | `access_token_expired` | The access token is missing, has expired, or the service does not know it. | Every "Signed in" request. | Refreshes the session and sends the request again, once. |
+| 401 | `access_token_expired` | The access token is missing, has expired, or the service does not know it. Or its session ended before it expired: by a sign-out on all other devices, or by the deletion of the passkey that opened it. | Every "Signed in" request. | Refreshes the session and sends the request again, once. |
 | 401 | `refresh_token_invalid` | The refresh token has expired, was already used, or the service does not know it. Or its session ended: by a sign-out, by a sign-out on all other devices, or by the deletion of the passkey that opened it. | Refresh the session. | Deletes its tokens. The person signs in again. |
 | 401 | `credential_rejected` | The service does not accept the passkey, the identity token or the authorization code. For a step-up, also a passkey or an Apple ID of another account. To add a passkey, also a passkey that the service already knows. | Passkey registration, passkey sign-in, Sign in with Apple, step-up, add a passkey. | Reports that the sign-in or the confirmation failed. No retry. |
 | 403 | `account_blocked` | The account is blocked. The service ended its sessions. A "Signed in" request gets this answer also while its access token has not expired. | Passkey sign-in, Sign in with Apple, refresh the session, every "Signed in" request. | Deletes its tokens and tells the person that the account is blocked. No retry. |

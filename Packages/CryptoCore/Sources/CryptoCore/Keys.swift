@@ -7,9 +7,11 @@ import Foundation
 
 /// Why a CryptoCore operation failed.
 ///
-/// Opening and unwrapping report `authenticationFailed` for every case that AES-GCM or HPKE
-/// rejects: another key, another folder id, another key version, another kind of wrap or a
-/// changed byte. They do not say which one it was.
+/// Opening an envelope reports `wrongKeyVersion` when the folder key's version is not the
+/// key version in the envelope's header, and decrypts nothing. Otherwise opening and
+/// unwrapping report `authenticationFailed` for every case that AES-GCM or HPKE rejects:
+/// another key, another folder id, another key version given to an unwrap, another kind of
+/// wrap or a changed byte. They do not say which one it was.
 public enum CryptoCoreError: Error, Equatable, Sendable {
     /// The bytes do not have the length or the layout of the format.
     case malformed

@@ -36,6 +36,11 @@ public enum KeyStoreError: Error, Equatable, Sendable {
 /// carries them to the person's other devices. With `synchronizable` false they stay on
 /// this device only and are not restored to another device from a backup.
 ///
+/// The device-only choice holds for this device, not for the account. Deleting a
+/// synchronizable item deletes it on every device of the Apple ID, so a device-only store
+/// never deletes one: it saves and deletes only its own device-only item. It reads its own
+/// item first, and reads a synchronizable item only when it has none of its own.
+///
 /// The identity key follows the same choice as the account key: the account key unwraps
 /// the identity key's wrap, so a copy of the identity key exposes nothing that a copy of
 /// the account key does not.
@@ -100,9 +105,19 @@ public struct KeychainKeyStore: KeyStore {
         synchronizable ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     }
 
+    /// The default store reads either kind of item. A device-only store reads its own
+    /// device-only item first, and a synchronizable one only when it has none.
     private func load(account: String) throws -> Data? {
+        if synchronizable {
+            return try load(account: account, synchronizable: kSecAttrSynchronizableAny)
+        }
+        if let data = try load(account: account, synchronizable: false) { return data }
+        return try load(account: account, synchronizable: true)
+    }
+
+    private func load(account: String, synchronizable: Any) throws -> Data? {
         var query = query(account: account)
-        query[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+        query[kSecAttrSynchronizable as String] = synchronizable
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
@@ -116,7 +131,8 @@ public struct KeychainKeyStore: KeyStore {
     /// Writes the item without a moment when no key is stored: an item this store wrote
     /// before is changed in place, and a new item is added only where there is none. An
     /// item with the other `synchronizable` choice is deleted only after the new value is
-    /// stored, so a failure on the way leaves the old key readable.
+    /// stored, so a failure on the way leaves the old key readable. Only the default store
+    /// deletes it: a device-only store never deletes a synchronizable item.
     private func save(_ data: Data, account: String) throws {
         var match = query(account: account)
         match[kSecAttrSynchronizable as String] = synchronizable
@@ -135,12 +151,18 @@ public struct KeychainKeyStore: KeyStore {
             }
         }
         guard status == errSecSuccess else { throw KeyStoreError.keychain(status) }
-        try delete(account: account, synchronizable: !synchronizable)
+        if synchronizable {
+            try delete(account: account, synchronizable: false)
+        }
     }
 
-    /// Deletes the item. By default it deletes the item whether or not it is
-    /// synchronizable; `synchronizable` limits it to one of the two.
-    private func delete(account: String, synchronizable: Any = kSecAttrSynchronizableAny) throws {
+    /// Deletes the item. The default store deletes it whether or not it is synchronizable.
+    /// A device-only store deletes only its device-only item.
+    private func delete(account: String) throws {
+        try delete(account: account, synchronizable: synchronizable ? kSecAttrSynchronizableAny : false)
+    }
+
+    private func delete(account: String, synchronizable: Any) throws {
         var query = query(account: account)
         query[kSecAttrSynchronizable as String] = synchronizable
         let status = SecItemDelete(query as CFDictionary)

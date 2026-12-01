@@ -226,7 +226,11 @@ By default both items are synchronizable, so iCloud Keychain carries them to the
 other devices, and readable after the first unlock since the device started
 (`kSecAttrAccessibleAfterFirstUnlock`). A device-only option stores them with
 `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` and not synchronizable, so they stay on
-this device and are not restored to another device from a backup. Both items follow the
+this device and are not restored to another device from a backup. The option holds for
+one device, not for the account: deleting a synchronizable item deletes it on every device
+of the Apple ID, so a device-only store never deletes one. It saves and deletes only its own
+device-only item, reads that item first, and reads a synchronizable item only when it has
+none of its own. Both items follow the
 same option: the account key opens the identity key's wrap, so a copy of the identity key
 exposes nothing that a copy of the account key does not.
 

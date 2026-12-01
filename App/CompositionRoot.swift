@@ -32,6 +32,8 @@ final class CompositionRoot {
     let folder: FolderModel
     /// The state of the search on Home.
     let search: SearchModel
+    /// Builds the state of each title sheet the app opens.
+    let titleSheets: TitleSheetFactory
     /// The account. It shares the App Attest session of the title search, and is always
     /// signed out when no API is configured.
     let account: any AccountService
@@ -57,16 +59,24 @@ final class CompositionRoot {
             // reason, rather than run on a store that would lose everything.
             fatalError("Could not open the local database at \(url.path): \(error)")
         }
+        let network = SystemNetworkStatus()
         folder = FolderModel(
             store: folderStore,
             details: titleDetails,
-            network: SystemNetworkStatus(),
+            network: network,
             language: searchLanguage,
             personalFolderName: Self.personalFolderName
         )
         search = SearchModel(
             search: titleSearch,
             store: folderStore,
+            language: searchLanguage,
+            personalFolderName: Self.personalFolderName
+        )
+        titleSheets = TitleSheetFactory(
+            store: folderStore,
+            details: titleDetails,
+            network: network,
             language: searchLanguage,
             personalFolderName: Self.personalFolderName
         )

@@ -57,6 +57,14 @@ private func overview(of id: TitleID, from provider: any TitleDetailsProvider) a
         #expect(TitleDetailsRequest(ids: Array(ids.prefix(20)) + [ids[0]], language: .en) != nil)
     }
 
+    @Test func aRequestAsksForTheDefaultCastSizeUnlessItAsksForTheFullCast() throws {
+        let ids = [try id("tmdb:movie:1")]
+        #expect(TitleDetailsRequest(ids: ids, language: .en)?.castSize == .default)
+        #expect(TitleDetailsRequest(ids: ids, language: .en, castSize: .full)?.castSize == .full)
+        // The cast size is part of what a request asks for.
+        #expect(TitleDetailsRequest(ids: ids, language: .en) != TitleDetailsRequest(ids: ids, language: .en, castSize: .full))
+    }
+
     @Test func nothingConfiguredReportsIt() async throws {
         let request = try #require(TitleDetailsRequest(ids: [try id("tmdb:movie:1")], language: .en))
         await #expect(throws: TitleDetailsError.notConfigured) {

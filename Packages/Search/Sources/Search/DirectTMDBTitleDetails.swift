@@ -10,7 +10,8 @@ import Foundation
 /// for forks that run no proxy.
 ///
 /// It asks TMDB for the movie or series details with credits, one request per title, and
-/// returns the same details as the proxy. When a Ukrainian request finds no Ukrainian
+/// returns the same details as the proxy: at most `TitleDetails.castCount` cast names for
+/// the default cast size, and every cast name TMDB lists for the full cast. When a Ukrainian request finds no Ukrainian
 /// overview, it asks for the English details of that title and uses the English overview,
 /// marked as English. A title TMDB answers with 404 is reported as not found.
 public struct DirectTMDBTitleDetails: TitleDetailsProvider {
@@ -35,7 +36,9 @@ public struct DirectTMDBTitleDetails: TitleDetailsProvider {
     public func details(_ request: TitleDetailsRequest) async throws(TitleDetailsError) -> TitleDetailsResponse {
         let outcomes = await withTaskGroup(of: (Int, Outcome).self) { group in
             for (index, id) in request.ids.enumerated() {
-                group.addTask { (index, await self.outcome(for: id, language: request.language)) }
+                group.addTask {
+                    (index, await self.outcome(for: id, language: request.language, castSize: request.castSize))
+                }
             }
             var outcomes = [Outcome?](repeating: nil, count: request.ids.count)
             for await (index, outcome) in group {
@@ -56,10 +59,10 @@ public struct DirectTMDBTitleDetails: TitleDetailsProvider {
         return response
     }
 
-    private func outcome(for id: TitleID, language: SearchLanguage) async -> Outcome {
+    private func outcome(for id: TitleID, language: SearchLanguage, castSize: TitleCastSize) async -> Outcome {
         do {
             guard let title = try await fetch(id, language: language, withCredits: true) else { return .notFound }
-            guard var details = title.details(id: id) else { return .failure(.unavailable) }
+            guard var details = title.details(id: id, castSize: castSize) else { return .failure(.unavailable) }
             details.overviewLanguage = details.overview == nil ? nil : language
             if details.overview == nil, language == .uk,
                let english = try await fetch(id, language: .en, withCredits: false)?.overview.nonEmpty {
@@ -157,16 +160,18 @@ private struct TMDBTitle: Decodable {
     let credits: Credits?
 
     /// The details as Core declares them, without an overview language, or nil when TMDB
-    /// gives the title no name in any language.
-    func details(id: TitleID) -> TitleDetails? {
+    /// gives the title no name in any language. The cast is in billing order: cut to
+    /// `TitleDetails.castCount` names for the default cast size, and whole for the full
+    /// cast.
+    func details(id: TitleID, castSize: TitleCastSize) -> TitleDetails? {
         let isMovie = id.mediaType == .movie
         let original = (isMovie ? originalTitle : originalName).nonEmpty
         guard let title = (isMovie ? title : name).nonEmpty ?? original else { return nil }
-        let cast = (credits?.cast ?? [])
+        let billed = (credits?.cast ?? [])
             .enumerated()
             .sorted { ($0.element.order ?? .max, $0.offset) < ($1.element.order ?? .max, $1.offset) }
-            .prefix(TitleDetails.castCount)
             .map(\.element.name)
+        let cast = castSize == .full ? billed : Array(billed.prefix(TitleDetails.castCount))
         let directors = (credits?.crew ?? []).filter { $0.job == "Director" }.map(\.name)
         let creators = (createdBy ?? []).map(\.name)
         let seriesRuntime = episodeRunTime?.first { $0 > 0 } ?? lastEpisodeToAir?.runtime

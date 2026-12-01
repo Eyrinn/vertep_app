@@ -14,7 +14,17 @@ public protocol TitleDetailsProvider: Sendable {
     func details(_ request: TitleDetailsRequest) async throws(TitleDetailsError) -> TitleDetailsResponse
 }
 
-/// The titles one details request asks for, and the language it asks them in.
+/// How many cast names a details request asks for.
+public enum TitleCastSize: Sendable, Hashable, CaseIterable {
+    /// At most `TitleDetails.castCount` names: the cast a folder row shows and the app
+    /// stores.
+    case `default`
+    /// Every cast name TMDB lists for the title.
+    case full
+}
+
+/// The titles one details request asks for, the language it asks them in, and how many
+/// cast names it asks for.
 public struct TitleDetailsRequest: Sendable, Hashable {
     /// The most titles one request asks for.
     public static let maximumCount = 20
@@ -22,15 +32,17 @@ public struct TitleDetailsRequest: Sendable, Hashable {
     /// The requested ids, each once, in the order of their first appearance.
     public let ids: [TitleID]
     public let language: SearchLanguage
+    public let castSize: TitleCastSize
 
     /// Returns nil when `ids` holds no id, or more than `maximumCount` different ids.
     /// An id that appears more than once is asked for once.
-    public init?(ids: [TitleID], language: SearchLanguage) {
+    public init?(ids: [TitleID], language: SearchLanguage, castSize: TitleCastSize = .default) {
         var seen = Set<TitleID>()
         let unique = ids.filter { seen.insert($0).inserted }
         guard !unique.isEmpty, unique.count <= Self.maximumCount else { return nil }
         self.ids = unique
         self.language = language
+        self.castSize = castSize
     }
 }
 
@@ -63,7 +75,8 @@ public struct TitleGenre: Sendable, Hashable, Codable {
 
 /// The details of one movie or series.
 public struct TitleDetails: Sendable, Hashable, Identifiable {
-    /// The most cast names a details result carries.
+    /// The most cast names a details result carries when the request asks for the
+    /// default cast size.
     public static let castCount = 10
 
     public var id: TitleID
@@ -79,7 +92,8 @@ public struct TitleDetails: Sendable, Hashable, Identifiable {
     public var director: String?
     /// For a series, its creator or creators. Always nil for a movie.
     public var creator: String?
-    /// The names of the cast in billing order, at most `castCount`.
+    /// The names of the cast in billing order: at most `castCount` for the default cast
+    /// size, and every name TMDB lists for the full cast.
     public var cast: [String]
     /// A short description of the title, or nil when TMDB has none in the requested
     /// language or in English.

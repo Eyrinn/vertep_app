@@ -8,11 +8,13 @@ import SwiftUI
 /// The design's folder row: the poster, the title, the line with the year, the first
 /// genre and the director or creator, a two-line overview and the cast, with the watched
 /// toggle and the delete control. A watched title keeps its place and shows the watched
-/// look.
+/// look. A tap on the row outside its controls opens the title sheet.
 struct FolderRowView: View {
     let row: FolderRow
     let toggleWatched: () -> Void
     let delete: () -> Void
+    /// Opens the title sheet of the row's title.
+    let open: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -72,8 +74,15 @@ struct FolderRowView: View {
                     )
             }
         }
+        // The whole row opens the sheet; the watched toggle and the delete control keep
+        // their own taps.
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens the title", comment: "VoiceOver hint of a folder row or a search result row. It opens the title sheet."))
+        .accessibilityAction(.default, open)
         .accessibilityValue(
             row.isWatched
                 ? Text("Watched", comment: "Mark on a folder row whose title is watched, and its VoiceOver value.")

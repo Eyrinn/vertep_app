@@ -67,8 +67,10 @@ enum ProxyAPI {
         /// The details as Core declares them, or nil when the id is not a TMDB id or does
         /// not agree with its type. A director is kept only for a movie and a creator only
         /// for a series. An overview language other than `uk` or `en` leaves the overview
-        /// without a language, and an empty overview has none.
-        var titleDetails: TitleDetails? {
+        /// without a language, and an empty overview has none. For the default cast size
+        /// the cast is cut to `TitleDetails.castCount` names; the full cast keeps every
+        /// name.
+        func titleDetails(castSize: TitleCastSize) -> TitleDetails? {
             guard let id = TitleID(rawValue: id), id.mediaType.rawValue == type else { return nil }
             let overview = overview.flatMap { $0.isEmpty ? nil : $0 }
             return TitleDetails(
@@ -79,7 +81,7 @@ enum ProxyAPI {
                 posterPath: posterPath,
                 director: id.mediaType == .movie ? director : nil,
                 creator: id.mediaType == .tv ? creator : nil,
-                cast: Array(cast.prefix(TitleDetails.castCount)),
+                cast: castSize == .full ? cast : Array(cast.prefix(TitleDetails.castCount)),
                 overview: overview,
                 overviewLanguage: overview == nil ? nil : overviewLanguage.flatMap(SearchLanguage.init(rawValue:)),
                 genres: genres.map { TitleGenre(id: $0.id, name: $0.name) },

@@ -38,8 +38,12 @@ import Testing
 
     static let unknown = TitleID(rawValue: "tmdb:movie:999999")!
 
-    private func request(_ ids: [TitleID], _ language: SearchLanguage = .en) throws -> TitleDetailsRequest {
-        try #require(TitleDetailsRequest(ids: ids, language: language))
+    private func request(
+        _ ids: [TitleID],
+        _ language: SearchLanguage = .en,
+        castSize: TitleCastSize = .default
+    ) throws -> TitleDetailsRequest {
+        try #require(TitleDetailsRequest(ids: ids, language: language, castSize: castSize))
     }
 
     private func makeDetails(_ http: FakeHTTP, keys: InMemoryKeyIDStore = InMemoryKeyIDStore(keyID: "stored-key")) -> ProxyTitleDetails {
@@ -165,5 +169,27 @@ import Testing
         #expect(results[0].overview == nil && results[0].overviewLanguage == nil)
         #expect(results[1].director == nil)
         #expect(results[1].overview == "An overview." && results[1].overviewLanguage == nil)
+    }
+
+    @Test func aFullCastRequestCarriesCastAllAndKeepsEveryName() async throws {
+        let cast = (1...40).map { #""Actor \#($0)""# }.joined(separator: ",")
+        let http = FakeHTTP([
+            "/v1/challenge": [ProxyAnswers.challenge(1)],
+            "/v1/sessions/assert": [ProxyAnswers.session("token-1")],
+            "/v1/titles": [.json(200, """
+            {"results":[
+              {"id":"tmdb:movie:5","type":"movie","title":"M","originalTitle":"M","year":null,"posterPath":null,
+               "director":"D","creator":null,"cast":[\(cast)],"overview":null,"overviewLanguage":null,
+               "genres":[],"runtime":null}
+            ],"notFound":[]}
+            """)],
+        ])
+        let movie = try #require(TitleID(rawValue: "tmdb:movie:5"))
+
+        let results = try await makeDetails(http).details(try request([movie], castSize: .full)).results
+
+        #expect(results.first?.cast == (1...40).map { "Actor \($0)" })
+        let sent = try #require(http.requests(to: "/v1/titles").first)
+        #expect(sent.url?.absoluteString == "https://proxy.example.com/v1/titles?ids=tmdb%3Amovie%3A5&lang=en&cast=all")
     }
 }

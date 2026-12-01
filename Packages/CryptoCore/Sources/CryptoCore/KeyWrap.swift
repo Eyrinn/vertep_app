@@ -116,23 +116,34 @@ public enum KeyWrap {
     // MARK: - Folder key for a member
 
     /// Wraps the folder key of `folderID` for a member's identity public key, with HPKE in
-    /// base mode. Only the member's identity private key unwraps it.
+    /// auth mode, sealed with `sharer`, the identity private key of the person who shares.
+    /// Only the member's identity private key unwraps it, and only together with the
+    /// sharer's identity public key.
     public static func shareFolderKey(
-        _ folderKey: FolderKey, folderID: UUID, with memberKey: Curve25519.KeyAgreement.PublicKey
+        _ folderKey: FolderKey,
+        folderID: UUID,
+        with memberKey: Curve25519.KeyAgreement.PublicKey,
+        from sharer: Curve25519.KeyAgreement.PrivateKey
     ) throws -> Data {
         var sender = try HPKE.Sender(
             recipientKey: memberKey,
             ciphersuite: shareCiphersuite,
-            info: shareInfo(folderID: folderID, keyVersion: folderKey.version)
+            info: shareInfo(folderID: folderID, keyVersion: folderKey.version),
+            authenticatedBy: sharer
         )
         let ciphertext = try sender.seal(folderKey.rawRepresentation)
         return sender.encapsulatedKey + ciphertext
     }
 
     /// Unwraps a folder key that another member wrapped for the public key of `identity`, this
-    /// person's identity private key.
+    /// person's identity private key. `sharerKey` is the identity public key of the member
+    /// expected to have shared it: a wrap sealed with any other identity key fails to open.
     public static func openSharedFolderKey(
-        _ wrapped: Data, folderID: UUID, keyVersion: UInt32, with identity: Curve25519.KeyAgreement.PrivateKey
+        _ wrapped: Data,
+        folderID: UUID,
+        keyVersion: UInt32,
+        with identity: Curve25519.KeyAgreement.PrivateKey,
+        from sharerKey: Curve25519.KeyAgreement.PublicKey
     ) throws -> FolderKey {
         guard wrapped.count == shareSize else { throw CryptoCoreError.malformed }
         let raw: Data
@@ -141,7 +152,8 @@ public enum KeyWrap {
                 privateKey: identity,
                 ciphersuite: shareCiphersuite,
                 info: shareInfo(folderID: folderID, keyVersion: keyVersion),
-                encapsulatedKey: wrapped.prefix(32)
+                encapsulatedKey: wrapped.prefix(32),
+                authenticatedBy: sharerKey
             )
             raw = try recipient.open(wrapped.dropFirst(32))
         } catch {

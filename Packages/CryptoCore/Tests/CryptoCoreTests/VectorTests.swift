@@ -109,18 +109,23 @@ import Testing
     @Test func everyFolderKeyShareOpensAndReseals() throws {
         for vector in try vectors().folderKeyShare {
             let member = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: hex(vector.memberPrivateKey))
+            let sharer = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: hex(vector.sharerPrivateKey))
             let ephemeral = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: hex(vector.ephemeralPrivateKey))
             let folderID = try #require(UUID(uuidString: vector.folderID))
             let wrapped = try hex(vector.wrapped)
 
             #expect(member.publicKey.rawRepresentation == (try hex(vector.memberPublicKey)))
+            #expect(sharer.publicKey.rawRepresentation == (try hex(vector.sharerPublicKey)))
             #expect(KeyWrap.shareInfo(folderID: folderID, keyVersion: vector.keyVersion) == (try hex(vector.info)))
-            let folderKey = try KeyWrap.openSharedFolderKey(wrapped, folderID: folderID, keyVersion: vector.keyVersion, with: member)
+            let folderKey = try KeyWrap.openSharedFolderKey(
+                wrapped, folderID: folderID, keyVersion: vector.keyVersion, with: member, from: sharer.publicKey
+            )
             #expect(folderKey.rawRepresentation == (try hex(vector.folderKey)))
             let resealed = try FixedHPKE.seal(
                 folderKey.rawRepresentation,
                 info: KeyWrap.shareInfo(folderID: folderID, keyVersion: vector.keyVersion),
                 recipient: member.publicKey,
+                sender: sharer,
                 ephemeral: ephemeral
             )
             #expect(resealed == wrapped)
@@ -143,6 +148,7 @@ import Testing
         let identityKey = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: counting(from: 0x40, count: 32))
         let ephemeralKey = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: counting(from: 0x60, count: 32))
         let recoveryKey = try RecoveryKey(rawRepresentation: counting(from: 0x80, count: 16))
+        let sharerKey = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: counting(from: 0x90, count: 32))
         func nonce(_ first: UInt8) throws -> AES.GCM.Nonce { try AES.GCM.Nonce(data: counting(from: first, count: 12)) }
 
         let envelopes = try [(3, 0xA0), (30, 0xB0)].map { titles, first -> EnvelopeVector in
@@ -198,13 +204,19 @@ import Testing
         let share = FolderKeyShareVector(
             memberPrivateKey: identityKey.rawRepresentation.hex,
             memberPublicKey: identityKey.publicKey.rawRepresentation.hex,
+            sharerPrivateKey: sharerKey.rawRepresentation.hex,
+            sharerPublicKey: sharerKey.publicKey.rawRepresentation.hex,
             ephemeralPrivateKey: ephemeralKey.rawRepresentation.hex,
             folderKey: folderKey.rawRepresentation.hex,
             keyVersion: folderKey.version,
             folderID: folderID.uuidString,
             info: info.hex,
             wrapped: try FixedHPKE.seal(
-                folderKey.rawRepresentation, info: info, recipient: identityKey.publicKey, ephemeral: ephemeralKey
+                folderKey.rawRepresentation,
+                info: info,
+                recipient: identityKey.publicKey,
+                sender: sharerKey,
+                ephemeral: ephemeralKey
             ).hex
         )
 
@@ -286,6 +298,8 @@ struct AccountKeyWrapVector: Codable {
 struct FolderKeyShareVector: Codable {
     var memberPrivateKey: String
     var memberPublicKey: String
+    var sharerPrivateKey: String
+    var sharerPublicKey: String
     var ephemeralPrivateKey: String
     var folderKey: String
     var keyVersion: UInt32

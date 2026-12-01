@@ -150,43 +150,45 @@ import Testing
 
     // MARK: - Folder key for a member
 
+    private let sharer = Curve25519.KeyAgreement.PrivateKey()
+
     @Test func aSharedFolderKeyUnwrapsOnlyWithTheMembersPrivateKey() throws {
         let member = Curve25519.KeyAgreement.PrivateKey()
         let stranger = Curve25519.KeyAgreement.PrivateKey()
         let folderKey = FolderKey(version: 5)
 
-        let wrapped = try KeyWrap.shareFolderKey(folderKey, folderID: folderID, with: member.publicKey)
+        let wrapped = try KeyWrap.shareFolderKey(folderKey, folderID: folderID, with: member.publicKey, from: sharer)
 
         #expect(wrapped.count == 80)
-        let unwrapped = try KeyWrap.openSharedFolderKey(wrapped, folderID: folderID, keyVersion: 5, with: member)
+        let unwrapped = try KeyWrap.openSharedFolderKey(wrapped, folderID: folderID, keyVersion: 5, with: member, from: sharer.publicKey)
         #expect(unwrapped.rawRepresentation == folderKey.rawRepresentation)
         #expect(unwrapped.version == 5)
         #expect(throws: CryptoCoreError.authenticationFailed) {
-            try KeyWrap.openSharedFolderKey(wrapped, folderID: folderID, keyVersion: 5, with: stranger)
+            try KeyWrap.openSharedFolderKey(wrapped, folderID: folderID, keyVersion: 5, with: stranger, from: sharer.publicKey)
         }
     }
 
     @Test func aSharedFolderKeyIsBoundToItsFolderAndVersion() throws {
         let member = Curve25519.KeyAgreement.PrivateKey()
-        let wrapped = try KeyWrap.shareFolderKey(FolderKey(version: 5), folderID: folderID, with: member.publicKey)
+        let wrapped = try KeyWrap.shareFolderKey(FolderKey(version: 5), folderID: folderID, with: member.publicKey, from: sharer)
 
         #expect(throws: CryptoCoreError.authenticationFailed) {
-            try KeyWrap.openSharedFolderKey(wrapped, folderID: otherFolderID, keyVersion: 5, with: member)
+            try KeyWrap.openSharedFolderKey(wrapped, folderID: otherFolderID, keyVersion: 5, with: member, from: sharer.publicKey)
         }
         #expect(throws: CryptoCoreError.authenticationFailed) {
-            try KeyWrap.openSharedFolderKey(wrapped, folderID: folderID, keyVersion: 6, with: member)
+            try KeyWrap.openSharedFolderKey(wrapped, folderID: folderID, keyVersion: 6, with: member, from: sharer.publicKey)
         }
     }
 
     @Test func aChangedByteInASharedFolderKeyMakesOpeningFail() throws {
         let member = Curve25519.KeyAgreement.PrivateKey()
-        let wrapped = try KeyWrap.shareFolderKey(FolderKey(version: 5), folderID: folderID, with: member.publicKey)
+        let wrapped = try KeyWrap.shareFolderKey(FolderKey(version: 5), folderID: folderID, with: member.publicKey, from: sharer)
 
         for index in [0, 31, 32, 63, 79] {
             var changed = wrapped
             changed[index] ^= 0x01
             #expect(throws: CryptoCoreError.authenticationFailed) {
-                try KeyWrap.openSharedFolderKey(changed, folderID: folderID, keyVersion: 5, with: member)
+                try KeyWrap.openSharedFolderKey(changed, folderID: folderID, keyVersion: 5, with: member, from: sharer.publicKey)
             }
         }
     }

@@ -5,8 +5,9 @@
 import CryptoKit
 import Foundation
 
-/// HPKE base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and ChaCha20-Poly1305, as
-/// RFC 9180 defines it, with an ephemeral key the caller gives.
+/// HPKE auth mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and ChaCha20-Poly1305, as
+/// RFC 9180 defines it (AuthEncap and the key schedule in mode_auth), with an ephemeral key
+/// the caller gives.
 ///
 /// CryptoKit's `HPKE.Sender` always makes a new ephemeral key, so it cannot reproduce a
 /// test vector. Only the tests use this type, to seal the share vector from fixed inputs.
@@ -17,26 +18,31 @@ enum FixedHPKE {
     private static let hpkeSuiteID = Data("HPKE".utf8) + Data([0x00, 0x20, 0x00, 0x01, 0x00, 0x03])
     private static let version = Data("HPKE-v1".utf8)
 
-    /// Returns `enc ‖ ciphertext ‖ tag`, sealed for `recipient` with no associated data.
+    /// Returns `enc ‖ ciphertext ‖ tag`, sealed for `recipient` by `sender` with no
+    /// associated data.
     static func seal(
         _ plaintext: Data,
         info: Data,
         recipient: Curve25519.KeyAgreement.PublicKey,
+        sender: Curve25519.KeyAgreement.PrivateKey,
         ephemeral: Curve25519.KeyAgreement.PrivateKey
     ) throws -> Data {
         let enc = ephemeral.publicKey.rawRepresentation
+        // AuthEncap: dh = DH(skE, pkR) ‖ DH(skS, pkR).
         let dh = try ephemeral.sharedSecretFromKeyAgreement(with: recipient).withUnsafeBytes { Data($0) }
+            + sender.sharedSecretFromKeyAgreement(with: recipient).withUnsafeBytes { Data($0) }
 
-        // Encap: ExtractAndExpand(dh, enc ‖ pkRm).
+        // ExtractAndExpand(dh, enc ‖ pkRm ‖ pkSm).
+        let kemContext = enc + recipient.rawRepresentation + sender.publicKey.rawRepresentation
         let eaePRK = labeledExtract(salt: Data(), label: "eae_prk", ikm: dh, suiteID: kemSuiteID)
         let sharedSecret = labeledExpand(
-            prk: eaePRK, label: "shared_secret", info: enc + recipient.rawRepresentation, length: 32, suiteID: kemSuiteID
+            prk: eaePRK, label: "shared_secret", info: kemContext, length: 32, suiteID: kemSuiteID
         )
 
-        // KeySchedule in mode_base, with an empty PSK and PSK id.
+        // KeySchedule in mode_auth (0x02), with an empty PSK and PSK id.
         let pskIDHash = labeledExtract(salt: Data(), label: "psk_id_hash", ikm: Data(), suiteID: hpkeSuiteID)
         let infoHash = labeledExtract(salt: Data(), label: "info_hash", ikm: info, suiteID: hpkeSuiteID)
-        let context = Data([0x00]) + pskIDHash + infoHash
+        let context = Data([0x02]) + pskIDHash + infoHash
         let secret = labeledExtract(salt: sharedSecret, label: "secret", ikm: Data(), suiteID: hpkeSuiteID)
         let key = labeledExpand(prk: secret, label: "key", info: context, length: 32, suiteID: hpkeSuiteID)
         let baseNonce = labeledExpand(prk: secret, label: "base_nonce", info: context, length: 12, suiteID: hpkeSuiteID)

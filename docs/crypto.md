@@ -40,7 +40,7 @@ Each key protects the next:
 recovery key ──wraps──▶ account key ──wraps──▶ folder key ──seals──▶ folder
                                      └─wraps──▶ identity private key
 
-member's identity public key ──HPKE──▶ folder key, for that member
+member's identity public key ──HPKE auth mode, sharer's identity key──▶ folder key, for that member
 ```
 
 The server stores only wrapped keys and envelopes. It stores no key that opens anything.
@@ -157,9 +157,10 @@ The wrap is stored with `ak_version`, and opens only with it.
 
 ### Folder key for a member
 
-To share a folder, a member wraps its folder key for another member's identity public key
-with HPKE (RFC 9180) in base mode, with the ciphersuite DHKEM(X25519, HKDF-SHA256),
-HKDF-SHA256 and ChaCha20-Poly1305 (CryptoKit's `Curve25519_SHA256_ChachaPoly`):
+To share a folder, a member (the sharer) wraps its folder key for another member's identity
+public key with HPKE (RFC 9180) in auth mode, with the ciphersuite DHKEM(X25519,
+HKDF-SHA256), HKDF-SHA256 and ChaCha20-Poly1305 (CryptoKit's
+`Curve25519_SHA256_ChachaPoly`). The sender key is the sharer's identity private key:
 
 ```
 info    = "vertep/fk-share/v1" ‖ folder_id (16 bytes) ‖ u32(key_version)
@@ -170,8 +171,11 @@ wrapped = enc ‖ ciphertext ‖ tag          (32 + 32 + 16 = 80 bytes)
 the 32 bytes of the folder key, sealed as the first and only message of the HPKE context,
 with empty associated data. Only the private key of the member's identity key opens it.
 
-The base mode does not authenticate the sender: the wrap proves who can open it, not who
-made it.
+The auth mode authenticates the sender. To open the wrap, the member gives the identity
+public key of the sharer it expects, and a wrap sealed with any other identity key fails
+to open. So a server that hands over a wrap cannot make one of its own: it does not hold
+the sharer's identity private key. How the member gets and checks the sharer's identity
+public key is outside this format.
 
 ## Recovery key
 
@@ -247,8 +251,9 @@ recovery `wrap_key`.
 
 The `CryptoCore` tests open every vector and seal it again from its inputs, with the
 vector's nonce, to the same bytes. CryptoKit's HPKE always makes a new ephemeral key, so the
-tests seal the share vector with their own RFC 9180 code and the vector's
-`ephemeralPrivateKey`, and open it with CryptoKit.
+tests seal the share vector with their own RFC 9180 code (AuthEncap and the key schedule in
+auth mode), the vector's `ephemeralPrivateKey` and its `sharerPrivateKey`, and open it with
+CryptoKit.
 
 The envelope vectors hold the folder's JSON before compression. A DEFLATE compressor other
 than Foundation's may compress the same JSON to other bytes. That envelope is still valid

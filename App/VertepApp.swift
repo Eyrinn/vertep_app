@@ -15,14 +15,25 @@ struct VertepApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(folder: root.folder, search: root.search)
+            RootView(folder: root.folder, search: root.search, random: root.random)
                 .onChange(of: appearance, initial: true) { apply(appearance) }
                 .task { await root.prepareLaunch() }
                 // Each return to the foreground reads the folder again and refreshes the
-                // metadata of its titles that is out of date.
+                // metadata of its titles that is out of date. The random screen notes when
+                // the app goes to the background, so that a long stay there with the card
+                // open marks its title watched on the return.
                 .onChange(of: scenePhase, initial: true) {
-                    guard scenePhase == .active else { return }
-                    Task { await root.folder.enteredForeground() }
+                    switch scenePhase {
+                    case .active:
+                        Task {
+                            await root.random.enteredForeground()
+                            await root.folder.enteredForeground()
+                        }
+                    case .background:
+                        root.random.enteredBackground()
+                    default:
+                        break
+                    }
                 }
         }
     }

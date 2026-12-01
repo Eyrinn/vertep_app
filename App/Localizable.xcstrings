@@ -1,6 +1,96 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ +%lld" : {
+      "comment" : "Title of a filter chip with several choices: the first choice, then how many more are chosen.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ +%2$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ +%2$lld"
+          }
+        }
+      }
+    },
+    "%lld titles" : {
+      "comment" : "Under an option of a filter menu on the random screen: how many unwatched titles the option gives with the other filters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg title"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg titles"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільм"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільми"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільмів"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільму"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld titles · %lld watched" : {
       "comment" : "Line under the folder tab: the number of titles in the folder, then how many of them are watched.",
       "localizations" : {
@@ -126,6 +216,96 @@
         }
       }
     },
+    "%lld unwatched titles" : {
+      "comment" : "Caption under the filter chips of the random screen: how many unwatched titles the filters give.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg unwatched title"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg unwatched titles"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg непереглянутий фільм"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg непереглянуті фільми"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg непереглянутих фільмів"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg непереглянутого фільму"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%llds" : {
+      "comment" : "A decade in the decade filter of the random screen. The argument is its first year, such as 1990.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%llds"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-ті"
+          }
+        }
+      }
+    },
     "A title, an actor or a mood, by text or by voice" : {
       "comment" : "The hint under the prompt on Home.",
       "localizations" : {
@@ -177,6 +357,74 @@
         }
       }
     },
+    "Again" : {
+      "comment" : "VoiceOver action on the random card. It picks another title, as a swipe down does.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Again"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще раз"
+          }
+        }
+      }
+    },
+    "Any decade" : {
+      "comment" : "Option of the decade menu on the random screen. It clears the decade filter.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any decade"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будь-яке десятиліття"
+          }
+        }
+      }
+    },
+    "Any genre" : {
+      "comment" : "Option of the genre menu on the random screen. It clears the genre filter.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any genre"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будь-який жанр"
+          }
+        }
+      }
+    },
+    "Any runtime" : {
+      "comment" : "Option of the runtime menu on the random screen. It clears the runtime filter.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any runtime"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будь-яка тривалість"
+          }
+        }
+      }
+    },
     "App" : {
       "comment" : "Header of the settings section about the app itself.",
       "localizations" : {
@@ -212,7 +460,7 @@
       }
     },
     "Close" : {
-      "comment" : "Button that closes the settings sheet.",
+      "comment" : "Button that closes the settings sheet.\nVoiceOver action on the random card. It closes the card, as a swipe up does.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -241,6 +489,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Темна"
+          }
+        }
+      }
+    },
+    "Decade" : {
+      "comment" : "Filter chip on the random screen. It opens the decade menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decade"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Десятиліття"
           }
         }
       }
@@ -330,6 +595,23 @@
         }
       }
     },
+    "Genre" : {
+      "comment" : "Filter chip on the random screen. It opens the genre menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жанр"
+          }
+        }
+      }
+    },
     "Home" : {
       "comment" : "Name of the home screen, read by VoiceOver.",
       "localizations" : {
@@ -360,6 +642,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Світла"
+          }
+        }
+      }
+    },
+    "Longer than %lld min" : {
+      "comment" : "Option of the runtime filter on the random screen. The argument is the minutes a title has to exceed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longer than %lld min"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Понад %lld хв"
           }
         }
       }
@@ -398,6 +697,40 @@
         }
       }
     },
+    "Marked as watched" : {
+      "comment" : "Toast after the random screen marks the title on the card watched.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marked as watched"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позначено як переглянуте"
+          }
+        }
+      }
+    },
+    "Movies" : {
+      "comment" : "Filter chip on the random screen. It limits the pick to movies.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фільми"
+          }
+        }
+      }
+    },
     "My folder" : {
       "comment" : "Name of the personal folder the app creates on its first launch.",
       "localizations" : {
@@ -411,6 +744,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Моя тека"
+          }
+        }
+      }
+    },
+    "No unwatched title passes the filters" : {
+      "comment" : "Hint on the random screen when the folder has unwatched titles, and the filters leave none of them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No unwatched title passes the filters"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фільтри не залишають жодного непереглянутого фільму"
           }
         }
       }
@@ -449,6 +799,57 @@
         }
       }
     },
+    "Per episode" : {
+      "comment" : "Header of the runtime menu on the random screen when only series are on: the options measure one episode.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per episode"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На одну серію"
+          }
+        }
+      }
+    },
+    "Per movie" : {
+      "comment" : "Header of the runtime menu on the random screen: the options measure a movie, and series always pass.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per movie"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На один фільм"
+          }
+        }
+      }
+    },
+    "Pick for me" : {
+      "comment" : "The random button. It picks a title at random from the titles that pass the filters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick for me"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обери за мене"
+          }
+        }
+      }
+    },
     "Random" : {
       "comment" : "Name of the random pick screen, read by VoiceOver.",
       "localizations" : {
@@ -479,6 +880,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалено з теки"
+          }
+        }
+      }
+    },
+    "Runtime" : {
+      "comment" : "Filter chip on the random screen. It opens the runtime menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runtime"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тривалість"
           }
         }
       }
@@ -585,6 +1003,23 @@
         }
       }
     },
+    "Series (filter chip)" : {
+      "comment" : "Filter chip on the random screen. It limits the pick to series.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серіали"
+          }
+        }
+      }
+    },
     "Settings" : {
       "comment" : "Title of the settings sheet, and the label of the gear that opens it.",
       "localizations" : {
@@ -598,6 +1033,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Налаштування"
+          }
+        }
+      }
+    },
+    "Swipe down for another · Swipe up to close" : {
+      "comment" : "Hint at the bottom of the random card: what the two swipes do.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe down for another · Swipe up to close"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Униз — інший фільм · Угору — закрити"
           }
         }
       }
@@ -739,7 +1191,7 @@
       }
     },
     "Undo" : {
-      "comment" : "Button on the toast after a removal. It puts the title back in the folder.",
+      "comment" : "Button on a toast. It undoes what the toast reports.\nButton on the toast after a removal. It puts the title back in the folder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -768,6 +1220,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Невідома назва"
+          }
+        }
+      }
+    },
+    "Up to %lld min" : {
+      "comment" : "Option of the runtime filter on the random screen. The argument is the most minutes it admits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %lld min"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До %lld хв"
           }
         }
       }

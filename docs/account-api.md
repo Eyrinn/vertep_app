@@ -423,7 +423,9 @@ The request has no body.
 
 The service ends every session of the account except the session of the access token in
 `Account-Token`. The refresh tokens of the ended sessions no longer work: the service answers
-`refresh_token_invalid` to them. Response `204 No Content`, with no body.
+`refresh_token_invalid` to them. The access tokens of the ended sessions stop working at once,
+before they expire: the service answers `access_token_expired` to them. Response
+`204 No Content`, with no body.
 
 The client keeps its access token and its refresh token.
 
@@ -792,9 +794,11 @@ Content-Type: application/json
 
 The service deletes the passkey and ends every session that the passkey opened, by a passkey
 registration or by a passkey sign-in. The refresh tokens of those sessions no longer work:
-the service answers `refresh_token_invalid` to them. When the passkey opened the session of
-the client that sends the deletion, that session ends too. Response `204 No Content`, with no
-body. The service also answers `204 No Content` when the account has no passkey with this id.
+the service answers `refresh_token_invalid` to them. The access tokens of those sessions stop
+working at once, before they expire: the service answers `access_token_expired` to them. When
+the passkey opened the session of the client that sends the deletion, that session ends too.
+Response `204 No Content`, with no body. The service also answers `204 No Content` when the
+account has no passkey with this id.
 
 The deleted passkey stays on the person's devices until the person removes it, but the
 service answers `credential_rejected` to it.

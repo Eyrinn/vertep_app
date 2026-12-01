@@ -353,10 +353,16 @@ final class RandomModel {
         await reload()
     }
 
+    /// Marks the title watched and offers the undo, but only when the title is unwatched
+    /// in the folder now. The person can mark the title watched themselves while its card
+    /// stays open. That mark is theirs: this screen sets no mark of its own over it, and so
+    /// offers no undo that would clear it.
     private func markWatched(_ titleID: TitleID) async {
         do {
             let folderID = try await personalFolderID()
-            guard try await store.setWatched(true, for: titleID, in: folderID, at: now()) else {
+            let item = try await store.items(in: folderID).first { $0.titleID == titleID }
+            guard let item, !item.isWatched,
+                  try await store.setWatched(true, for: titleID, in: folderID, at: now()) else {
                 await reload()
                 return
             }

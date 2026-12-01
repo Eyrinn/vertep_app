@@ -11,6 +11,12 @@ enum TMDBImage {
     static func posterURL(path: String?) -> URL? {
         path.flatMap { URL(string: "https://image.tmdb.org/t/p/w185\($0)") }
     }
+
+    /// The poster at `path` at the width the title sheet shows it, or nil when there is no
+    /// path.
+    static func largePosterURL(path: String?) -> URL? {
+        path.flatMap { URL(string: "https://image.tmdb.org/t/p/w342\($0)") }
+    }
 }
 
 /// A title's poster from TMDB's image service, with a plain card in its place while it

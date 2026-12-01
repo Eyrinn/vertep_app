@@ -1,6 +1,40 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld min" : {
+      "comment" : "Runtime of a movie on the title sheet, in minutes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld хв"
+          }
+        }
+      }
+    },
+    "%lld min / episode" : {
+      "comment" : "Runtime of one episode of a series on the title sheet, in minutes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min / episode"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld хв / серія"
+          }
+        }
+      }
+    },
     "%lld titles · %lld watched" : {
       "comment" : "Line under the folder tab: the number of titles in the folder, then how many of them are watched.",
       "localizations" : {
@@ -143,6 +177,23 @@
         }
       }
     },
+    "Add" : {
+      "comment" : "Button on the title sheet that adds the title to the folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати"
+          }
+        }
+      }
+    },
     "Add your first film" : {
       "comment" : "Hint on the empty folder card.",
       "localizations" : {
@@ -194,6 +245,23 @@
         }
       }
     },
+    "Cast" : {
+      "comment" : "Label above the cast names on the title sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cast"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У ролях"
+          }
+        }
+      }
+    },
     "Clear" : {
       "comment" : "Button in the search field on Home that clears the query.",
       "localizations" : {
@@ -228,6 +296,23 @@
         }
       }
     },
+    "Creator: %@" : {
+      "comment" : "Line on the title sheet with the creator or creators of a series.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creator: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автор: %@"
+          }
+        }
+      }
+    },
     "Dark" : {
       "comment" : "The dark theme.",
       "localizations" : {
@@ -258,6 +343,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалити"
+          }
+        }
+      }
+    },
+    "Director: %@" : {
+      "comment" : "Line on the title sheet with the director or directors of a movie.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Director: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режисер: %@"
           }
         }
       }
@@ -347,6 +449,23 @@
         }
       }
     },
+    "In folder" : {
+      "comment" : "Disabled button on the title sheet when the folder holds the title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У теці"
+          }
+        }
+      }
+    },
     "Light" : {
       "comment" : "The light theme.",
       "localizations" : {
@@ -398,6 +517,40 @@
         }
       }
     },
+    "Marks the title as not watched" : {
+      "comment" : "VoiceOver hint of the Watched button on the title sheet while the title is watched.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marks the title as not watched"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позначає назву як непереглянуту"
+          }
+        }
+      }
+    },
+    "Marks the title as watched" : {
+      "comment" : "VoiceOver hint of the Watched button on the title sheet while the title is not watched.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marks the title as watched"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позначає назву як переглянуту"
+          }
+        }
+      }
+    },
     "My folder" : {
       "comment" : "Name of the personal folder the app creates on its first launch.",
       "localizations" : {
@@ -411,6 +564,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Моя тека"
+          }
+        }
+      }
+    },
+    "No connection. The overview and the cast show when the app is online." : {
+      "comment" : "Shown on the title sheet in place of the overview when the details of the title could not be fetched.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection. The overview and the cast show when the app is online."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає з’єднання. Опис і акторів буде видно, коли застосунок під’єднається до мережі."
           }
         }
       }
@@ -445,6 +615,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Немає що рандомити"
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "comment" : "Label above the overview on the title sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overview"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опис"
           }
         }
       }

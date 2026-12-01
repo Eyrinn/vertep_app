@@ -36,9 +36,10 @@ import Testing
     private func details(
         _ ids: [TitleID],
         _ language: SearchLanguage,
-        _ http: FakeHTTP
+        _ http: FakeHTTP,
+        castSize: TitleCastSize = .default
     ) async throws -> TitleDetailsResponse {
-        let request = try #require(TitleDetailsRequest(ids: ids, language: language))
+        let request = try #require(TitleDetailsRequest(ids: ids, language: language, castSize: castSize))
         return try await DirectTMDBTitleDetails(apiKey: "example-key", transport: http).details(request)
     }
 
@@ -121,5 +122,36 @@ import Testing
         await #expect(throws: TitleDetailsError.unavailable) {
             try await details([Self.movieID], .en, FakeHTTP([:]))
         }
+    }
+
+    /// Synthetic movie details whose credits list `count` cast names, billed in reverse.
+    static func movie(castCount count: Int) -> FakeHTTP.Response {
+        let cast = (1...count).reversed()
+            .map { #"{"name":"Actor \#($0)","order":\#($0 - 1)}"# }
+            .joined(separator: ",")
+        return .json(200, """
+        {"id":101,"title":"Example Movie","original_title":"Example Movie","overview":"An overview.",
+         "genres":[],"credits":{"cast":[\(cast)],"crew":[]}}
+        """)
+    }
+
+    @Test func theFullCastReturnsEveryCastNameInBillingOrder() async throws {
+        let http = FakeHTTP(["/3/movie/101": [Self.movie(castCount: 40)]])
+
+        let movie = try #require(try await details([Self.movieID], .en, http, castSize: .full).results.first)
+
+        #expect(movie.cast == (1...40).map { "Actor \($0)" })
+        // The full cast comes with the same request as the default one.
+        #expect(http.requests(to: "/3/movie/101").map { $0.url?.query() } == [
+            "language=en-US&append_to_response=credits&api_key=example-key",
+        ])
+    }
+
+    @Test func theDefaultCastSizeReturnsTheFirstTenBilledNames() async throws {
+        let http = FakeHTTP(["/3/movie/101": [Self.movie(castCount: 40)]])
+
+        let movie = try #require(try await details([Self.movieID], .en, http).results.first)
+
+        #expect(movie.cast == (1...TitleDetails.castCount).map { "Actor \($0)" })
     }
 }

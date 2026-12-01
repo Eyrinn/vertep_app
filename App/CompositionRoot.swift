@@ -32,6 +32,8 @@ final class CompositionRoot {
     let folder: FolderModel
     /// The state of the search on Home.
     let search: SearchModel
+    /// The export and import of the personal folder in the settings.
+    let transfer: FolderTransferModel
     /// The account. It shares the App Attest session of the title search, and is always
     /// signed out when no API is configured.
     let account: any AccountService
@@ -69,6 +71,16 @@ final class CompositionRoot {
             store: folderStore,
             language: searchLanguage,
             personalFolderName: Self.personalFolderName
+        )
+        // After an import, the folder reads its titles again and gets the metadata of the
+        // new ones, and Home reads which titles are in the folder.
+        transfer = FolderTransferModel(
+            store: folderStore,
+            personalFolderName: Self.personalFolderName,
+            imported: { [folder, search] in
+                await folder.screenAppeared()
+                await search.screenAppeared()
+            }
         )
         // SwiftUI builds the graph once per launch, so this line is logged once per launch.
         // It names the edition alone: `open` or `pro`.

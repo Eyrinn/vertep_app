@@ -27,6 +27,7 @@ enum Page: Int, CaseIterable, Identifiable {
 struct RootView: View {
     let folder: FolderModel
     let search: SearchModel
+    let transfer: FolderTransferModel
     @State private var page: Page = RootView.launchPage
     @State private var showsSettings = RootView.launchShowsSettings
     @Environment(\.colorScheme) private var scheme
@@ -52,7 +53,7 @@ struct RootView: View {
         }
         .background(theme.bgCanvas.ignoresSafeArea())
         .sheet(isPresented: $showsSettings) {
-            SettingsSheet()
+            SettingsSheet(transfer: transfer)
         }
         // The folder screen appears whenever it becomes the shown page. Home reads the
         // folder again too, since the folder screen may have removed a title a result
@@ -117,6 +118,6 @@ private struct TopBar: View {
 // The preview models exist only in Debug builds.
 #if DEBUG
 #Preview {
-    RootView(folder: .preview(), search: .preview())
+    RootView(folder: .preview(), search: .preview(), transfer: .preview())
 }
 #endif

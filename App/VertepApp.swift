@@ -15,7 +15,7 @@ struct VertepApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(folder: root.folder, search: root.search)
+            RootView(folder: root.folder, search: root.search, transfer: root.transfer)
                 .onChange(of: appearance, initial: true) { apply(appearance) }
                 .task { await root.prepareLaunch() }
                 // Each return to the foreground reads the folder again and refreshes the

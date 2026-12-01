@@ -33,8 +33,8 @@ public enum FolderEnvelope {
         try seal(json, folderID: folderID, key: key, nonce: AES.GCM.Nonce())
     }
 
-    /// Seals with the given nonce. Only the tests call it, to reproduce a test vector: a
-    /// nonce used twice with one key breaks AES-GCM.
+    /// Seals with the given nonce, so that a test can reproduce a test vector. Every other
+    /// caller must pass a fresh random nonce: a nonce used twice with one key breaks AES-GCM.
     static func seal(_ json: Data, folderID: UUID, key: FolderKey, nonce: AES.GCM.Nonce) throws -> Data {
         let compressed = try compress(json)
         guard let length = UInt32(exactly: compressed.count) else { throw CryptoCoreError.compression }

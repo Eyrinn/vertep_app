@@ -92,10 +92,12 @@ public struct KeychainKeyStore: KeyStore {
     func attributes(account: String) -> [String: Any] {
         var item = query(account: account)
         item[kSecAttrSynchronizable as String] = synchronizable
-        item[kSecAttrAccessible as String] = synchronizable
-            ? kSecAttrAccessibleAfterFirstUnlock
-            : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        item[kSecAttrAccessible as String] = accessibility
         return item
+    }
+
+    private var accessibility: CFString {
+        synchronizable ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     }
 
     private func load(account: String) throws -> Data? {
@@ -111,18 +113,36 @@ public struct KeychainKeyStore: KeyStore {
         return data
     }
 
+    /// Writes the item without a moment when no key is stored: an item this store wrote
+    /// before is changed in place, and a new item is added only where there is none. An
+    /// item with the other `synchronizable` choice is deleted only after the new value is
+    /// stored, so a failure on the way leaves the old key readable.
     private func save(_ data: Data, account: String) throws {
-        try delete(account: account)
-        var item = attributes(account: account)
-        item[kSecValueData as String] = data
-        let status = SecItemAdd(item as CFDictionary, nil)
+        var match = query(account: account)
+        match[kSecAttrSynchronizable as String] = synchronizable
+        let changes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: accessibility,
+        ]
+        var status = SecItemUpdate(match as CFDictionary, changes as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = attributes(account: account)
+            item[kSecValueData as String] = data
+            status = SecItemAdd(item as CFDictionary, nil)
+            if status == errSecDuplicateItem {
+                // Another save added the item between the two calls.
+                status = SecItemUpdate(match as CFDictionary, changes as CFDictionary)
+            }
+        }
         guard status == errSecSuccess else { throw KeyStoreError.keychain(status) }
+        try delete(account: account, synchronizable: !synchronizable)
     }
 
-    /// Deletes the item, whether or not it is synchronizable.
-    private func delete(account: String) throws {
+    /// Deletes the item. By default it deletes the item whether or not it is
+    /// synchronizable; `synchronizable` limits it to one of the two.
+    private func delete(account: String, synchronizable: Any = kSecAttrSynchronizableAny) throws {
         var query = query(account: account)
-        query[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+        query[kSecAttrSynchronizable as String] = synchronizable
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeyStoreError.keychain(status)

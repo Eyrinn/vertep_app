@@ -109,7 +109,9 @@ public enum UsernameError: Error, Sendable, Hashable {
 }
 
 /// The account of a build with no account service, and of previews and tests that need
-/// one. It is always signed out, and every operation fails as `notAvailable`.
+/// one. It is always signed out. Sign-in fails as `AccountError.notAvailable`. A username
+/// change fails as `UsernameError.notSignedIn`, and a deletion fails as
+/// `AccountError.notSignedIn`. Sign-out and the acknowledgement of a block do nothing.
 public struct SignedOutAccountService: AccountService {
     public init() {}
 

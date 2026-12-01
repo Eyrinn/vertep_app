@@ -619,6 +619,23 @@
         }
       }
     },
+    "Opens the title" : {
+      "comment" : "VoiceOver hint of a folder row or a search result row. It opens the title sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the title"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкриває назву"
+          }
+        }
+      }
+    },
     "Overview" : {
       "comment" : "Label above the overview on the title sheet.",
       "localizations" : {

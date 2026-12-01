@@ -23,20 +23,28 @@ enum Page: Int, CaseIterable, Identifiable {
 }
 
 /// The app's root: a paged carousel of Folder, Home and Random that starts on Home, with
-/// the page indicator above it and the settings gear on Home.
+/// the page indicator above it and the settings gear on Home. A folder row or a search
+/// result row opens the title sheet of its title.
 struct RootView: View {
     let folder: FolderModel
     let search: SearchModel
+    let titleSheets: TitleSheetFactory
     @State private var page: Page = RootView.launchPage
     @State private var showsSettings = RootView.launchShowsSettings
+    /// The state of the title sheet that is open, if one is.
+    @State private var titleSheet: TitleSheetModel?
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let theme = ThemeTokens.forScheme(scheme)
         TabView(selection: $page) {
-            FolderView(model: folder, goHome: { withAnimation { page = .home } })
-                .tag(Page.folder)
-            HomeView(model: search)
+            FolderView(
+                model: folder,
+                goHome: { withAnimation { page = .home } },
+                open: { row in openTitleSheet(.folder(row)) }
+            )
+            .tag(Page.folder)
+            HomeView(model: search, open: { result in openTitleSheet(.search(result)) })
                 .tag(Page.home)
             RandomView(goHome: { withAnimation { page = .home } })
                 .tag(Page.random)
@@ -54,6 +62,11 @@ struct RootView: View {
         .sheet(isPresented: $showsSettings) {
             SettingsSheet()
         }
+        // The rows of the folder and of search show what the sheet changed once it
+        // closes.
+        .sheet(item: $titleSheet, onDismiss: refreshRows) { model in
+            TitleSheet(model: model)
+        }
         // The folder screen appears whenever it becomes the shown page. Home reads the
         // folder again too, since the folder screen may have removed a title a result
         // shows as added.
@@ -63,6 +76,21 @@ struct RootView: View {
             case .home: Task { await search.screenAppeared() }
             case .random: break
             }
+        }
+    }
+
+    /// Opens the title sheet with what the screen knows about the title. The model is
+    /// built once for each sheet, so its state lives as long as the sheet is open.
+    private func openTitleSheet(_ input: TitleSheetInput) {
+        titleSheet = titleSheets.model(for: input)
+    }
+
+    /// Reads the folder again for the folder rows, and the titles the folder holds for
+    /// the search rows.
+    private func refreshRows() {
+        Task {
+            await folder.reload()
+            await search.screenAppeared()
         }
     }
 }
@@ -117,6 +145,6 @@ private struct TopBar: View {
 // The preview models exist only in Debug builds.
 #if DEBUG
 #Preview {
-    RootView(folder: .preview(), search: .preview())
+    RootView(folder: .preview(), search: .preview(), titleSheets: .preview())
 }
 #endif

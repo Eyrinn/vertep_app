@@ -9,10 +9,13 @@ import SwiftUI
 
 /// The folder screen, one swipe right of Home: the personal folder's tab with the number
 /// of titles, and its titles, newest added first. While the folder has no title it shows
-/// the design's empty folder card. A removal shows a toast that can undo it.
+/// the design's empty folder card. A removal shows a toast that can undo it. A tap on a
+/// row opens the title sheet of its title.
 struct FolderView: View {
     let model: FolderModel
     let goHome: () -> Void
+    /// Opens the title sheet of a row's title.
+    let open: (FolderRow) -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -33,7 +36,8 @@ struct FolderView: View {
                             FolderRowView(
                                 row: row,
                                 toggleWatched: { Task { await model.setWatched(!row.isWatched, for: row.id) } },
-                                delete: { Task { await model.delete(row.id) } }
+                                delete: { Task { await model.delete(row.id) } },
+                                open: { open(row) }
                             )
                         }
                     }
@@ -145,7 +149,7 @@ private struct OfflineNetworkStatus: NetworkStatus {
 
 #Preview {
     let model = FolderModel.preview()
-    FolderView(model: model, goHome: {})
+    FolderView(model: model, goHome: {}, open: { _ in })
         .task { await model.reload() }
 }
 #endif

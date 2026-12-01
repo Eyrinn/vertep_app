@@ -8,11 +8,14 @@ import SwiftUI
 
 /// The design's search result row: the poster, the title, and the line with the year, the
 /// type and the director or creator, with the add button. The button shows "+" until the
-/// title is in the personal folder, and "✓" once it is.
+/// title is in the personal folder, and "✓" once it is. A tap on the row outside the
+/// button opens the title sheet.
 struct SearchResultRowView: View {
     let result: TitleSearchResult
     let isAdded: Bool
     let add: () -> Void
+    /// Opens the title sheet of the result's title.
+    let open: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -46,8 +49,14 @@ struct SearchResultRowView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(Text("Opens the title", comment: "VoiceOver hint of a folder row or a search result row. It opens the title sheet."))
+            .accessibilityAction(.default, open)
             AddButton(title: result.title, isAdded: isAdded, action: add)
         }
+        // The whole row opens the sheet; the add button keeps its own tap.
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
     }
 
     /// The year, the type, and the director of a movie or the creator of a series, each

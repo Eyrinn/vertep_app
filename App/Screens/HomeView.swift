@@ -9,9 +9,11 @@ import SwiftUI
 
 /// Home, the screen the app starts on: the search field at the bottom, as the design's
 /// composer, and above it the design's prompt, the results of a title search, or the
-/// state of the search.
+/// state of the search. A tap on a result row opens the title sheet of its title.
 struct HomeView: View {
     @Bindable var model: SearchModel
+    /// Opens the title sheet of a search result.
+    let open: (TitleSearchResult) -> Void
     @FocusState private var fieldFocused: Bool
     @Environment(\.colorScheme) private var scheme
 
@@ -52,7 +54,8 @@ struct HomeView: View {
             SearchResultsCard(
                 results: results,
                 addedIDs: model.addedIDs,
-                add: { result in Task { await model.add(result) } }
+                add: { result in Task { await model.add(result) } },
+                open: open
             )
         case .noResults:
             // The design has no frame for this state; it is the empty-state component.
@@ -98,6 +101,7 @@ private struct SearchResultsCard: View {
     let results: [TitleSearchResult]
     let addedIDs: Set<TitleID>
     let add: (TitleSearchResult) -> Void
+    let open: (TitleSearchResult) -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -118,7 +122,8 @@ private struct SearchResultsCard: View {
                             SearchResultRowView(
                                 result: result,
                                 isAdded: addedIDs.contains(result.id),
-                                add: { add(result) }
+                                add: { add(result) },
+                                open: { open(result) }
                             )
                         }
                     }
@@ -271,6 +276,6 @@ extension SearchModel {
 }
 
 #Preview {
-    HomeView(model: .preview())
+    HomeView(model: .preview(), open: { _ in })
 }
 #endif

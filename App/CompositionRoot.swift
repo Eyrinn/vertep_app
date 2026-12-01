@@ -13,10 +13,12 @@ import Search
 /// declares and hands the rest of the app those contracts, never the implementations.
 ///
 /// This is the only file that may check whether the optional private module is
-/// available. No contract in `Core` has an optional implementation yet, so it wires the
-/// open build alone, and a build with or without `Private/` gets the same graph.
+/// available. It wires the open build alone: every contract gets its open implementation,
+/// the app edition included, and a build with or without `Private/` gets the same graph.
 @MainActor
 final class CompositionRoot {
+    /// The edition this build runs as.
+    let edition: any AppEdition
     let folderStore: any FolderStore
     let titleSearch: any TitleSearch
     /// Gets the details of the titles in a folder, from the same source as the search.
@@ -31,6 +33,7 @@ final class CompositionRoot {
     private let logger = Logger(subsystem: "app.vertep.ios", category: "CompositionRoot")
 
     init() {
+        edition = Self.makeEdition()
         searchLanguage = SearchLanguage(appLocalizations: Bundle.main.preferredLocalizations)
         (titleSearch, titleDetails) = Self.makeTitleServices(
             SearchConfiguration(
@@ -60,6 +63,15 @@ final class CompositionRoot {
             language: searchLanguage,
             personalFolderName: Self.personalFolderName
         )
+        // SwiftUI builds the graph once per launch, so this line is logged once per launch.
+        // It names the edition alone: `open` or `pro`.
+        logger.info("App edition: \(self.edition.kind.rawValue, privacy: .public)")
+    }
+
+    /// Picks the implementation of the app edition contract. The open build reports the
+    /// open edition.
+    static func makeEdition() -> any AppEdition {
+        OpenAppEdition()
     }
 
     /// The name of the personal folder the app creates on its first launch.

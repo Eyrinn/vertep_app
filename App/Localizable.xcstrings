@@ -228,6 +228,40 @@
         }
       }
     },
+    "Could not export the folder" : {
+      "comment" : "Title of the error after the folder export failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not export the folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося експортувати папку"
+          }
+        }
+      }
+    },
+    "Could not import the file" : {
+      "comment" : "Title of the error after a folder import that changed nothing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not import the file"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося імпортувати файл"
+          }
+        }
+      }
+    },
     "Dark" : {
       "comment" : "The dark theme.",
       "localizations" : {
@@ -241,6 +275,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Темна"
+          }
+        }
+      }
+    },
+    "Data" : {
+      "comment" : "Header of the settings section about the data of the folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дані"
           }
         }
       }
@@ -275,6 +326,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Усе в «%@» вже переглянуто"
+          }
+        }
+      }
+    },
+    "Export folder" : {
+      "comment" : "Settings row that saves the titles of the folder to a file and shares it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Експортувати папку"
           }
         }
       }
@@ -343,6 +411,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Головна"
+          }
+        }
+      }
+    },
+    "Import folder" : {
+      "comment" : "Settings row that adds the titles of a file to the folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортувати папку"
+          }
+        }
+      }
+    },
+    "Imported %lld titles, skipped %lld" : {
+      "comment" : "Toast after a folder import: how many titles of the file are in the folder now, and how many items of the file the app could not read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %#@imported@, skipped %2$lld"
+          },
+          "substitutions" : {
+            "imported" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg title"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg titles"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортовано %#@imported@, пропущено %2$lld"
+          },
+          "substitutions" : {
+            "imported" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільм"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільми"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільмів"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg фільму"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -619,6 +777,57 @@
         }
       }
     },
+    "The app cannot read this version of the file. The folder has not changed." : {
+      "comment" : "Message of the error after a folder import: the file has a version of the format the app does not know.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app cannot read this version of the file. The folder has not changed."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосунок не може прочитати цю версію файлу. Папка не змінилася."
+          }
+        }
+      }
+    },
+    "The file could not be opened. The folder has not changed." : {
+      "comment" : "Message of the error after a folder import: the file could not be read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be opened. The folder has not changed."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося відкрити файл. Папка не змінилася."
+          }
+        }
+      }
+    },
+    "The file is damaged. The folder has not changed." : {
+      "comment" : "Message of the error after a folder import: the folder file has no list of titles.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is damaged. The folder has not changed."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл пошкоджений. Папка не змінилася."
+          }
+        }
+      }
+    },
     "The folder and random pick still work" : {
       "comment" : "Hint on the card on Home when there is no connection or the search service cannot answer.",
       "localizations" : {
@@ -653,6 +862,23 @@
         }
       }
     },
+    "The titles could not be saved. The folder has not changed." : {
+      "comment" : "Message of the error after a folder import: the app could not store the titles.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The titles could not be saved. The folder has not changed."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося зберегти фільми. Папка не змінилася."
+          }
+        }
+      }
+    },
     "Theme" : {
       "comment" : "Settings row that chooses the theme.",
       "localizations" : {
@@ -666,6 +892,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тема"
+          }
+        }
+      }
+    },
+    "This is not a Vertep folder file. The folder has not changed." : {
+      "comment" : "Message of the error after a folder import: the file is not a folder file of this app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a Vertep folder file. The folder has not changed."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це не файл папки Vertep. Папка не змінилася."
           }
         }
       }
@@ -721,6 +964,23 @@
         }
       }
     },
+    "Try again." : {
+      "comment" : "Message of the error after the folder export failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спробуйте ще раз."
+          }
+        }
+      }
+    },
     "Try another title" : {
       "comment" : "Hint on the card on Home when a title search finds nothing.",
       "localizations" : {
@@ -768,6 +1028,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Невідома назва"
+          }
+        }
+      }
+    },
+    "Vertep file (JSON)" : {
+      "comment" : "Menu item of the folder import: a file that the folder export of this app wrote.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertep file (JSON)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл Vertep (JSON)"
           }
         }
       }

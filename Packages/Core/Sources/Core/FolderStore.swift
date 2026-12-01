@@ -49,6 +49,18 @@ public protocol FolderStore: Sendable {
     @discardableResult
     func setWatched(_ isWatched: Bool, for titleID: TitleID, in folderID: UUID, at date: Date) async throws -> Bool
 
+    /// Merges the titles of a folder file into a folder, all of them or none, with `date`
+    /// as the update date of every field it changes. Returns how many different titles it
+    /// merged.
+    ///
+    /// A title the folder does not store is added with the file's watched flag and added
+    /// date. A title the folder stores, removed or not, is in the folder afterwards, once:
+    /// it is watched when the folder or the file marks it watched, and it keeps the
+    /// earlier of the two added dates. A title that is in the file more than once is
+    /// merged the same way. No metadata is stored.
+    @discardableResult
+    func merge(_ items: [FolderFileItem], into folderID: UUID, at date: Date) async throws -> Int
+
     /// The stored metadata of each title that has some: in `language` where it is stored
     /// in that language, and otherwise in the language fetched last. A title with no
     /// stored metadata is not in the result.

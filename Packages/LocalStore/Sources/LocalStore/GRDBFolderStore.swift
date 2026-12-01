@@ -139,6 +139,57 @@ struct GRDBFolderStore: FolderStore {
         }
     }
 
+    @discardableResult
+    func merge(_ items: [FolderFileItem], into folderID: UUID, at date: Date) async throws -> Int {
+        // A title that is in the file more than once is merged into one item first.
+        var merged: [TitleID: FolderFileItem] = [:]
+        for item in items {
+            if let earlier = merged[item.titleID] {
+                merged[item.titleID] = FolderFileItem(
+                    titleID: item.titleID,
+                    isWatched: earlier.isWatched || item.isWatched,
+                    addedAt: min(earlier.addedAt, item.addedAt)
+                )
+            } else {
+                merged[item.titleID] = item
+            }
+        }
+        let fileItems = Array(merged.values)
+        // One transaction: a failure stores none of the file.
+        return try await writer.write { db in
+            for fileItem in fileItems {
+                let stored = try FolderItemRecord
+                    .filter(Column("folderId") == folderID.uuidString && Column("titleId") == fileItem.titleID.rawValue)
+                    .fetchOne(db)
+                    .map { try $0.item() }
+                guard let stored else {
+                    let item = FolderItem(
+                        folderID: folderID,
+                        titleID: fileItem.titleID,
+                        isWatched: fileItem.isWatched,
+                        watchedUpdatedAt: date,
+                        addedAt: fileItem.addedAt,
+                        updatedAt: date
+                    )
+                    try FolderItemRecord(item).insert(db)
+                    continue
+                }
+                var item = stored
+                item.isWatched = stored.isWatched || fileItem.isWatched
+                item.addedAt = min(stored.addedAt, fileItem.addedAt)
+                item.deletedAt = nil
+                if item.isWatched != stored.isWatched {
+                    item.watchedUpdatedAt = date
+                }
+                if item != stored {
+                    item.updatedAt = date
+                    try FolderItemRecord(item).update(db)
+                }
+            }
+            return fileItems.count
+        }
+    }
+
     func metadata(for titleIDs: [TitleID], preferring language: SearchLanguage) async throws -> [TitleID: TitleMetadata] {
         try await writer.read { db in
             let rows = try TitleMetadataRecord

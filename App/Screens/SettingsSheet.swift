@@ -49,7 +49,7 @@ struct SettingsSheet: View {
                         Task { await transfer.export() }
                     } label: {
                         SettingsRow(
-                            icon: Image(systemName: "square.and.arrow.up"),
+                            icon: Image("ExportIcon"),
                             title: Text("Export folder", comment: "Settings row that saves the titles of the folder to a file and shares it.")
                         )
                     }
@@ -63,7 +63,7 @@ struct SettingsSheet: View {
                         }
                     } label: {
                         SettingsRow(
-                            icon: Image(systemName: "square.and.arrow.down"),
+                            icon: Image("ImportIcon"),
                             title: Text("Import folder", comment: "Settings row that adds the titles of a file to the folder.")
                         )
                     }

@@ -38,6 +38,8 @@ packages:
     path: Packages/Search
   Account:
     path: Packages/Account
+  CryptoCore:
+    path: Packages/CryptoCore
 
 targets:
   Vertep:
@@ -52,6 +54,7 @@ targets:
       - package: APIClient
       - package: Search
       - package: Account
+      - package: CryptoCore
     # The search settings: empty in a plain clone, set on one machine by the git-ignored
     # Config/Local.xcconfig. The release file clears the personal TMDB key, so only a
     # debug build carries it.
@@ -129,6 +132,7 @@ schemes:
         - package: APIClient/APIClientTests
         - package: Search/SearchTests
         - package: Account/AccountTests
+        - package: CryptoCore/CryptoCoreTests
   VertepDeviceTests:
     build:
       targets:

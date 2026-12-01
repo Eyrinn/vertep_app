@@ -1,0 +1,162 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import CryptoKit
+import Foundation
+import Security
+import Synchronization
+
+/// Keeps the account key and the identity key on this device.
+public protocol KeyStore: Sendable {
+    /// The stored account key, or nil when none is stored.
+    func accountKey() throws -> AccountKey?
+    func saveAccountKey(_ key: AccountKey) throws
+    func deleteAccountKey() throws
+
+    /// The stored identity key, the X25519 private key that other members wrap folder keys
+    /// for, or nil when none is stored.
+    func identityKey() throws -> Curve25519.KeyAgreement.PrivateKey?
+    func saveIdentityKey(_ key: Curve25519.KeyAgreement.PrivateKey) throws
+    func deleteIdentityKey() throws
+}
+
+/// Why the Keychain store failed.
+public enum KeyStoreError: Error, Equatable, Sendable {
+    /// The Keychain answered with this status.
+    case keychain(OSStatus)
+    /// The stored item does not have the layout this store writes.
+    case malformedItem
+}
+
+/// Keeps the keys in the Keychain.
+///
+/// Both items are readable after the first unlock since the device started, so that work
+/// in the background can open folders. By default they are synchronizable: iCloud Keychain
+/// carries them to the person's other devices. With `synchronizable` false they stay on
+/// this device only and are not restored to another device from a backup.
+///
+/// The identity key follows the same choice as the account key: the account key unwraps
+/// the identity key's wrap, so a copy of the identity key exposes nothing that a copy of
+/// the account key does not.
+public struct KeychainKeyStore: KeyStore {
+    private let service: String
+    private let synchronizable: Bool
+
+    static let accountKeyAccount = "account-key"
+    static let identityKeyAccount = "identity-key"
+
+    /// `service` names the Keychain items. Different values keep different keys.
+    public init(service: String, synchronizable: Bool = true) {
+        self.service = service
+        self.synchronizable = synchronizable
+    }
+
+    public func accountKey() throws -> AccountKey? {
+        guard let data = try load(account: Self.accountKeyAccount) else { return nil }
+        guard data.count == 4 + 32 else { throw KeyStoreError.malformedItem }
+        do {
+            return try AccountKey(rawRepresentation: data.dropFirst(4), version: data.bigEndianUInt32(at: 0))
+        } catch {
+            throw KeyStoreError.malformedItem
+        }
+    }
+
+    /// Stores the key version, 4 bytes most significant first, then the 32 bytes of the key.
+    public func saveAccountKey(_ key: AccountKey) throws {
+        try save(Data.bigEndian(key.version) + key.rawRepresentation, account: Self.accountKeyAccount)
+    }
+
+    public func deleteAccountKey() throws {
+        try delete(account: Self.accountKeyAccount)
+    }
+
+    public func identityKey() throws -> Curve25519.KeyAgreement.PrivateKey? {
+        guard let data = try load(account: Self.identityKeyAccount) else { return nil }
+        do {
+            return try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: data)
+        } catch {
+            throw KeyStoreError.malformedItem
+        }
+    }
+
+    public func saveIdentityKey(_ key: Curve25519.KeyAgreement.PrivateKey) throws {
+        try save(key.rawRepresentation, account: Self.identityKeyAccount)
+    }
+
+    public func deleteIdentityKey() throws {
+        try delete(account: Self.identityKeyAccount)
+    }
+
+    /// The attributes the store writes with an item.
+    func attributes(account: String) -> [String: Any] {
+        var item = query(account: account)
+        item[kSecAttrSynchronizable as String] = synchronizable
+        item[kSecAttrAccessible as String] = synchronizable
+            ? kSecAttrAccessibleAfterFirstUnlock
+            : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return item
+    }
+
+    private func load(account: String) throws -> Data? {
+        var query = query(account: account)
+        query[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess else { throw KeyStoreError.keychain(status) }
+        guard let data = item as? Data else { throw KeyStoreError.malformedItem }
+        return data
+    }
+
+    private func save(_ data: Data, account: String) throws {
+        try delete(account: account)
+        var item = attributes(account: account)
+        item[kSecValueData as String] = data
+        let status = SecItemAdd(item as CFDictionary, nil)
+        guard status == errSecSuccess else { throw KeyStoreError.keychain(status) }
+    }
+
+    /// Deletes the item, whether or not it is synchronizable.
+    private func delete(account: String) throws {
+        var query = query(account: account)
+        query[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw KeyStoreError.keychain(status)
+        }
+    }
+
+    private func query(account: String) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecUseDataProtectionKeychain as String: true,
+        ]
+    }
+}
+
+/// Keeps the keys in memory only. Tests use it in place of the Keychain.
+public final class InMemoryKeyStore: KeyStore {
+    private struct Keys {
+        var account: AccountKey?
+        var identity: Curve25519.KeyAgreement.PrivateKey?
+    }
+
+    private let keys: Mutex<Keys>
+
+    public init(accountKey: AccountKey? = nil, identityKey: Curve25519.KeyAgreement.PrivateKey? = nil) {
+        keys = Mutex(Keys(account: accountKey, identity: identityKey))
+    }
+
+    public func accountKey() throws -> AccountKey? { keys.withLock { $0.account } }
+    public func saveAccountKey(_ key: AccountKey) throws { keys.withLock { $0.account = key } }
+    public func deleteAccountKey() throws { keys.withLock { $0.account = nil } }
+
+    public func identityKey() throws -> Curve25519.KeyAgreement.PrivateKey? { keys.withLock { $0.identity } }
+    public func saveIdentityKey(_ key: Curve25519.KeyAgreement.PrivateKey) throws { keys.withLock { $0.identity = key } }
+    public func deleteIdentityKey() throws { keys.withLock { $0.identity = nil } }
+}

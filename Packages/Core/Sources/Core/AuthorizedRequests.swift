@@ -10,11 +10,16 @@ import Foundation
 /// and nothing more. The implementation adds the session and the account to the request,
 /// refreshes the session when it expires, and signs the app out when the account is
 /// blocked. The caller never sees a token.
+///
+/// It refuses every account path: a path under `/v1/account/`, with the letters in any
+/// case. Some answers on those paths carry account tokens, so only the account package
+/// sends them. A request to an account path fails with `refusedPath`, and nothing is sent.
 public protocol AuthorizedRequests: Sendable {
     /// Sends `request` for the signed-in account, and returns the answer of the API. An
     /// answer that is not a success is returned too, so that the caller reads the error
     /// codes of its own contract. Only the answers about the session and the account are
-    /// handled here.
+    /// handled here. A request to an account path fails with `refusedPath` before anything
+    /// is sent.
     func send(_ request: APIRequest) async throws(AuthorizedRequestError) -> APIResponse
 }
 
@@ -69,4 +74,7 @@ public enum AuthorizedRequestError: Error, Sendable, Hashable {
     case failed
     /// The API cannot answer now. A later request can succeed.
     case unavailable
+    /// The path is an account path, which only the account package sends. Nothing was
+    /// sent, and the app stays signed in.
+    case refusedPath
 }

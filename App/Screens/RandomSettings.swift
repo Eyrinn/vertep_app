@@ -13,8 +13,8 @@ import os
 struct RandomSettings: @unchecked Sendable {
     /// The key the filters are stored under, as JSON.
     static let filtersKey = "random.filters"
-    /// The key of the automatic watched mark flag. A settings toggle binds to this key
-    /// with `@AppStorage`, with `automaticMarkDefault` as its default.
+    /// The key the automatic watched mark flag is stored under. While nothing is stored
+    /// under it, `automaticMarkDefault` applies.
     static let automaticMarkKey = "random.automaticWatchedMark"
     /// The automatic watched mark is on until the person turns it off.
     static let automaticMarkDefault = true

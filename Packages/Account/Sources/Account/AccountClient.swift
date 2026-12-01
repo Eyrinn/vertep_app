@@ -293,11 +293,11 @@ public actor AccountClient: AccountService, AuthorizedRequests {
     public func setUsername(_ username: String) async throws(UsernameError) {
         let response: APIResponse
         do throws(AuthorizedRequestError) {
-            response = try await send(APIRequest(.put, "/v1/account/username", body: AccountAPI.json(AccountAPI.Username(username: username))))
+            response = try await sendSignedIn(APIRequest(.put, "/v1/account/username", body: AccountAPI.json(AccountAPI.Username(username: username))))
         } catch {
             switch error {
             case .notSignedIn, .blocked: throw .notSignedIn
-            case .failed: throw .failed
+            case .failed, .refusedPath: throw .failed
             case .unavailable: throw .unavailable
             }
         }
@@ -383,10 +383,25 @@ public actor AccountClient: AccountService, AuthorizedRequests {
 
     // MARK: - Authorized requests
 
+    /// Sends `request` of another package with the session and the access token. A request
+    /// to an account path fails with `refusedPath` before anything is sent, a refresh
+    /// included: some answers on those paths carry account tokens, and no other package may read
+    /// one. Every other request is sent as `sendSignedIn(_:)` sends it.
+    public func send(_ request: APIRequest) async throws(AuthorizedRequestError) -> APIResponse {
+        guard !Self.isAccountPath(request.path) else { throw .refusedPath }
+        return try await sendSignedIn(request)
+    }
+
+    /// Whether `path` is an account path: under `/v1/account/`, with the letters in any
+    /// case.
+    static func isAccountPath(_ path: String) -> Bool {
+        path.lowercased().hasPrefix("/v1/account/")
+    }
+
     /// Sends `request` with the session and the access token. When the access token is
     /// missing or expired, refreshes first. When the API answers that it expired, refreshes
     /// and sends the request once more. `account_blocked` signs the app out.
-    public func send(_ request: APIRequest) async throws(AuthorizedRequestError) -> APIResponse {
+    private func sendSignedIn(_ request: APIRequest) async throws(AuthorizedRequestError) -> APIResponse {
         let token = try await validAccessToken()
         var response = try await send(request, accessToken: token)
         if isAccessTokenExpired(response) {
@@ -428,15 +443,15 @@ public actor AccountClient: AccountService, AuthorizedRequests {
         return try Self.token(from: await refresh())
     }
 
-    /// `send(_:)`, with its errors as an account operation reports them.
+    /// `sendSignedIn(_:)`, with its errors as an account operation reports them.
     private func sendForAccount(_ request: APIRequest) async throws(AccountError) -> APIResponse {
         do throws(AuthorizedRequestError) {
-            return try await send(request)
+            return try await sendSignedIn(request)
         } catch {
             switch error {
             case .notSignedIn: throw .notSignedIn
             case .blocked: throw .blocked
-            case .failed: throw .failed
+            case .failed, .refusedPath: throw .failed
             case .unavailable: throw .unavailable
             }
         }

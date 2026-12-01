@@ -27,6 +27,7 @@ enum Page: Int, CaseIterable, Identifiable {
 struct RootView: View {
     let folder: FolderModel
     let search: SearchModel
+    let random: RandomModel
     @State private var page: Page = RootView.launchPage
     @State private var showsSettings = RootView.launchShowsSettings
     @Environment(\.colorScheme) private var scheme
@@ -38,7 +39,7 @@ struct RootView: View {
                 .tag(Page.folder)
             HomeView(model: search)
                 .tag(Page.home)
-            RandomView(goHome: { withAnimation { page = .home } })
+            RandomView(model: random, goHome: { withAnimation { page = .home } })
                 .tag(Page.random)
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
@@ -56,12 +57,16 @@ struct RootView: View {
         }
         // The folder screen appears whenever it becomes the shown page. Home reads the
         // folder again too, since the folder screen may have removed a title a result
-        // shows as added.
-        .onChange(of: page, initial: true) {
+        // shows as added, and so does the random screen. Leaving the random screen ends
+        // its session of picks.
+        .onChange(of: page, initial: true) { previous, page in
+            if previous == .random, page != .random {
+                random.screenLeft()
+            }
             switch page {
             case .folder: Task { await folder.screenAppeared() }
             case .home: Task { await search.screenAppeared() }
-            case .random: break
+            case .random: Task { await random.screenAppeared() }
             }
         }
     }
@@ -117,6 +122,6 @@ private struct TopBar: View {
 // The preview models exist only in Debug builds.
 #if DEBUG
 #Preview {
-    RootView(folder: .preview(), search: .preview())
+    RootView(folder: .preview(), search: .preview(), random: .preview())
 }
 #endif

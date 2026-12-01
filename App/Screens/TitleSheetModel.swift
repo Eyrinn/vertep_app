@@ -15,17 +15,22 @@ struct TitleSheetInput: Hashable, Identifiable {
     let metadata: TitleMetadata?
     /// The search result the sheet was opened from, or nil for a folder title.
     let result: TitleSearchResult?
+    /// Whether the screen that opens the sheet knows the title is in the folder.
+    let isInFolder: Bool
+    /// Whether the screen that opens the sheet knows the title is marked watched.
+    let isWatched: Bool
 
     var id: TitleID { titleID }
 
-    /// A title of the folder, with what the app stored about it.
+    /// A title of the folder, with what the app stored about it and its watched flag.
     static func folder(_ row: FolderRow) -> TitleSheetInput {
-        TitleSheetInput(titleID: row.id, metadata: row.metadata, result: nil)
+        TitleSheetInput(titleID: row.id, metadata: row.metadata, result: nil, isInFolder: true, isWatched: row.isWatched)
     }
 
-    /// A search result. It may or may not be in the folder.
+    /// A search result. It may or may not be in the folder; the sheet reads the folder
+    /// when it opens.
     static func search(_ result: TitleSearchResult) -> TitleSheetInput {
-        TitleSheetInput(titleID: result.id, metadata: nil, result: result)
+        TitleSheetInput(titleID: result.id, metadata: nil, result: result, isInFolder: false, isWatched: false)
     }
 }
 
@@ -61,10 +66,12 @@ final class TitleSheetModel: Identifiable {
     private(set) var detailsUnavailable = false
     /// Whether the details request is still running.
     private(set) var isLoadingDetails = false
-    /// Whether the personal folder holds the title.
-    private(set) var isInFolder = false
-    /// Whether the title is in the folder and marked watched.
-    private(set) var isWatched = false
+    /// Whether the personal folder holds the title. It starts as what the opening screen
+    /// knew, so the buttons show the right state before the sheet reads the folder.
+    private(set) var isInFolder: Bool
+    /// Whether the title is in the folder and marked watched. It starts as what the
+    /// opening screen knew.
+    private(set) var isWatched: Bool
 
     @ObservationIgnored let store: any FolderStore
     @ObservationIgnored let detailsProvider: any TitleDetailsProvider
@@ -96,6 +103,8 @@ final class TitleSheetModel: Identifiable {
         titleID = input.titleID
         stored = input.metadata
         result = input.result
+        isInFolder = input.isInFolder
+        isWatched = input.isInFolder && input.isWatched
         self.store = store
         detailsProvider = details
         self.network = network

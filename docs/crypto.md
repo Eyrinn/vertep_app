@@ -229,10 +229,14 @@ other devices, and readable after the first unlock since the device started
 this device and are not restored to another device from a backup. The option holds for
 one device, not for the account: deleting a synchronizable item deletes it on every device
 of the Apple ID, so a device-only store never deletes one. It saves and deletes only its own
-device-only item, reads that item first, and reads a synchronizable item only when it has
-none of its own. Both items follow the
+device-only item. Both items follow the
 same option: the account key opens the identity key's wrap, so a copy of the identity key
 exposes nothing that a copy of the account key does not.
+
+Because a device-only store keeps the synchronizable item, a store can find both a
+device-only and a synchronizable item for one key. It then reads the account key with the higher `ak_version`, and the item of its own kind when
+the versions are equal. The identity private key has no version, so a store reads the
+identity key item of its own kind, and the other kind only when it has none.
 
 ## Test vectors
 

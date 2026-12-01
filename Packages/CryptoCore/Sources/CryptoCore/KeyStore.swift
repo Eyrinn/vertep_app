@@ -38,8 +38,14 @@ public enum KeyStoreError: Error, Equatable, Sendable {
 ///
 /// The device-only choice holds for this device, not for the account. Deleting a
 /// synchronizable item deletes it on every device of the Apple ID, so a device-only store
-/// never deletes one: it saves and deletes only its own device-only item. It reads its own
-/// item first, and reads a synchronizable item only when it has none of its own.
+/// never deletes one: it saves and deletes only its own device-only item.
+///
+/// Either store can find both a device-only and a synchronizable item for one key: a
+/// device-only store keeps the synchronizable item, and a default store that stopped
+/// before its save deleted the device-only item leaves both. Each store then reads the
+/// item whose key has the higher version, and its own kind of item when the versions are
+/// equal. The identity key has no version, so a store reads its own kind of identity key
+/// item first.
 ///
 /// The identity key follows the same choice as the account key: the account key unwraps
 /// the identity key's wrap, so a copy of the identity key exposes nothing that a copy of
@@ -58,7 +64,9 @@ public struct KeychainKeyStore: KeyStore {
     }
 
     public func accountKey() throws -> AccountKey? {
-        guard let data = try load(account: Self.accountKeyAccount) else { return nil }
+        guard let data = try load(account: Self.accountKeyAccount, version: Self.accountKeyVersion) else {
+            return nil
+        }
         guard data.count == 4 + 32 else { throw KeyStoreError.malformedItem }
         do {
             return try AccountKey(rawRepresentation: data.dropFirst(4), version: data.bigEndianUInt32(at: 0))
@@ -77,7 +85,7 @@ public struct KeychainKeyStore: KeyStore {
     }
 
     public func identityKey() throws -> Curve25519.KeyAgreement.PrivateKey? {
-        guard let data = try load(account: Self.identityKeyAccount) else { return nil }
+        guard let data = try load(account: Self.identityKeyAccount, version: { _ in nil }) else { return nil }
         do {
             return try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: data)
         } catch {
@@ -105,14 +113,24 @@ public struct KeychainKeyStore: KeyStore {
         synchronizable ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     }
 
-    /// The default store reads either kind of item. A device-only store reads its own
-    /// device-only item first, and a synchronizable one only when it has none.
-    private func load(account: String) throws -> Data? {
-        if synchronizable {
-            return try load(account: account, synchronizable: kSecAttrSynchronizableAny)
-        }
-        if let data = try load(account: account, synchronizable: false) { return data }
-        return try load(account: account, synchronizable: true)
+    /// The key version of a stored account key item, or nil when the item does not have
+    /// the layout this store writes.
+    private static func accountKeyVersion(_ data: Data) -> UInt32? {
+        data.count == 4 + 32 ? data.bigEndianUInt32(at: 0) : nil
+    }
+
+    /// Reads the item of this store's kind and the item of the other kind. When only one
+    /// exists, it is the answer. When both exist, the one whose key has the higher version
+    /// wins, and this store's own kind wins when the versions are equal. `version` reads
+    /// the key version from an item, or gives nil when it cannot; an item with no version
+    /// never wins over this store's own item.
+    private func load(account: String, version: (Data) -> UInt32?) throws -> Data? {
+        let own = try load(account: account, synchronizable: synchronizable)
+        let other = try load(account: account, synchronizable: !synchronizable)
+        guard let own else { return other }
+        guard let other, let otherVersion = version(other) else { return own }
+        guard let ownVersion = version(own) else { return other }
+        return otherVersion > ownVersion ? other : own
     }
 
     private func load(account: String, synchronizable: Any) throws -> Data? {
